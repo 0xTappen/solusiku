@@ -1,0 +1,194 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { formatIDR, formatDate } from "@/lib/utils";
+import { Star, Clock, CheckCircle2, Loader2, Sparkles, UserCheck } from "lucide-react";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Card, CardContent } from "./ui/card";
+
+interface ProposalItem {
+  id: string;
+  proposedBudget: number;
+  proposedDuration: string;
+  coverLetter: string;
+  aiAssisted: boolean;
+  status: string;
+  createdAt: string | Date;
+  talent: {
+    id: string;
+    name: string;
+    avatarUrl?: string | null;
+    city?: string | null;
+    talentProfile?: {
+      title: string;
+      rating: number;
+      reviewCount: number;
+      skills: Array<{ skill: { name: string } }>;
+    } | null;
+  };
+}
+
+export function ProjectProposalsList({
+  proposals,
+  projectId,
+}: {
+  proposals: ProposalItem[];
+  projectId: string;
+}) {
+  const router = useRouter();
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const handleAcceptProposal = async (proposalId: string) => {
+    if (!confirm("Pilih talenta ini dan buat kontrak kerja resmi bergaransi escrow?")) {
+      return;
+    }
+
+    setAcceptingId(proposalId);
+    setError("");
+
+    try {
+      const res = await fetch("/api/proposals", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposalId }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menyetujui proposal");
+      }
+
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Terjadi kesalahan saat menyetujui proposal");
+    } finally {
+      setAcceptingId(null);
+    }
+  };
+
+  if (proposals.length === 0) {
+    return (
+      <div className="p-8 rounded-2xl border border-slate-200 bg-white text-center">
+        <p className="text-sm text-slate-500 font-medium">Belum ada proposal yang masuk.</p>
+        <p className="text-xs text-slate-400 mt-1">
+          Project Anda sedang ditampilkan ke ribuan talenta IT di Solusiku.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+          {error}
+        </div>
+      )}
+
+      {proposals.map((prop) => {
+        const talent = prop.talent;
+        const profile = talent.talentProfile;
+        const isAccepting = acceptingId === prop.id;
+
+        return (
+          <Card key={prop.id} className="border border-slate-200/90 bg-white hover:border-blue-300 transition-all">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                    {talent.avatarUrl ? (
+                      <img src={talent.avatarUrl} alt={talent.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center bg-blue-600 text-white font-bold text-sm">
+                        {talent.name.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Link href={`/talents/${talent.id}`} className="font-bold text-slate-900 text-sm hover:text-blue-600 transition-colors">
+                        {talent.name}
+                      </Link>
+                      {prop.aiAssisted && (
+                        <Badge variant="outline" className="text-[10px] text-indigo-700 border-indigo-200 bg-indigo-50 flex items-center gap-1">
+                          <Sparkles className="h-2.5 w-2.5" /> AI Assisted
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-blue-600 font-medium">{profile?.title || "IT Specialist"}</p>
+                    <div className="flex items-center gap-1 mt-0.5 text-xs">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                      <span className="font-bold text-slate-800">{profile?.rating ? profile.rating.toFixed(1) : "5.0"}</span>
+                      <span className="text-slate-400">({profile?.reviewCount || 0} ulasan)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Penawaran Biaya:</span>
+                  <span className="text-lg font-black text-blue-600">{formatIDR(prop.proposedBudget)}</span>
+                  <span className="text-xs text-slate-500 block flex items-center sm:justify-end gap-1 mt-0.5">
+                    <Clock className="h-3 w-3" /> Durasi: {prop.proposedDuration}
+                  </span>
+                </div>
+              </div>
+
+              {/* Cover Letter */}
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  Surat Penawaran / Cover Letter:
+                </span>
+                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">
+                  {prop.coverLetter}
+                </p>
+              </div>
+
+              {/* Skills */}
+              {profile?.skills && profile.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {profile.skills.map((s, idx) => (
+                    <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px]">
+                      {s.skill.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <Link href={`/messages?recipientId=${talent.id}&projectId=${projectId}`}>
+                  <Button variant="outline" size="sm" className="text-xs">
+                    Kirim Pesan
+                  </Button>
+                </Link>
+
+                <Button
+                  onClick={() => handleAcceptProposal(prop.id)}
+                  disabled={isAccepting}
+                  size="sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5"
+                >
+                  {isAccepting ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Membuat Kontrak...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-3.5 w-3.5" />
+                      <span>Pilih Talenta Ini & Buat Kontrak</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

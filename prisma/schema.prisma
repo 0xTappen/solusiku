@@ -1,0 +1,497 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------
+// USER & PROFILES (RBAC: CLIENT, TALENT, ADMIN)
+// ----------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    @default("CLIENT") // CLIENT, TALENT, ADMIN
+  avatarUrl    String?
+  phone        String?
+  city         String?
+  isVerified   Boolean   @default(false)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Profile relations
+  profile         Profile?
+  talentProfile   TalentProfile?
+  businessProfile BusinessProfile?
+
+  // Project & Proposal relations
+  clientProjects  Project[]       @relation("ClientProjects")
+  talentProjects  Project[]       @relation("TalentProjects")
+  proposals       Proposal[]
+
+  // Contracts
+  clientContracts Contract[]      @relation("ClientContracts")
+  talentContracts Contract[]      @relation("TalentContracts")
+
+  // Transactions
+  transactions    Transaction[]
+
+  // Real-time Chat
+  sentMessages        Message[]      @relation("SentMessages")
+  clientConversations Conversation[] @relation("ClientConversations")
+  talentConversations Conversation[] @relation("TalentConversations")
+
+  // Reviews
+  givenReviews    Review[]        @relation("GivenReviews")
+  receivedReviews Review[]        @relation("ReceivedReviews")
+
+  // Notifications
+  notifications   Notification[]
+
+  // Disputes
+  initiatedDisputes  Dispute[]    @relation("InitiatedDisputes")
+  respondentDisputes Dispute[]    @relation("RespondentDisputes")
+  resolvedDisputes   Dispute[]    @relation("ResolvedDisputes")
+
+  // AI & Audits
+  aiInteractions AIInteraction[]
+  auditLogs      AuditLog[]
+
+  @@index([role])
+  @@index([email])
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio       String?
+  tagline   String?
+  website   String?
+  github    String?
+  linkedin  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TalentProfile {
+  id                 String        @id @default(cuid())
+  userId             String        @unique
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String // e.g. "Full Stack Developer", "Cybersecurity Specialist"
+  bio                String?
+  category           String        @default("Web Development") // Primary IT category
+  hourlyRate         Float         @default(150000) // in IDR
+  experienceYears    Int           @default(1)
+  education          String? // e.g. "S1 Teknik Informatika - ITB"
+  availabilityStatus String        @default("AVAILABLE") // AVAILABLE, BUSY, UNAVAILABLE
+  rating             Float         @default(5.0)
+  reviewCount        Int           @default(0)
+  totalEarnings      Float         @default(0)
+  completedProjects  Int           @default(0)
+  resumeUrl          String?
+  githubUrl          String?
+  portfolioUrl       String?
+  skills             TalentSkill[]
+  services           Service[]
+  portfolios         Portfolio[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([category])
+  @@index([rating])
+}
+
+model BusinessProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String // e.g. "Kopi Kenangan Sejahtera", "Batik Lestari Nusantara"
+  industry    String // e.g. "Food & Beverage", "Retail", "Logistics", "Services"
+  companySize String   @default("1-10") // "1-10", "11-50", "51-200"
+  description String?
+  website     String?
+  address     String?
+  city        String?
+  npwp        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ----------------------------------------------------
+// SKILLS & SERVICES & PORTFOLIO
+// ----------------------------------------------------
+
+model Skill {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  category     String // "Frontend", "Backend", "Mobile", "DevOps & Cloud", "Security", "UI/UX", "Data/AI"
+  icon         String?
+  talentSkills TalentSkill[]
+}
+
+model TalentSkill {
+  id              String        @id @default(cuid())
+  talentProfileId String
+  talentProfile   TalentProfile @relation(fields: [talentProfileId], references: [id], onDelete: Cascade)
+  skillId         String
+  skill           Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  proficiency     String        @default("INTERMEDIATE") // BEGINNER, INTERMEDIATE, EXPERT
+  yearsOfExp      Int           @default(1)
+
+  @@unique([talentProfileId, skillId])
+}
+
+model Service {
+  id              String        @id @default(cuid())
+  talentProfileId String
+  talentProfile   TalentProfile @relation(fields: [talentProfileId], references: [id], onDelete: Cascade)
+  title           String
+  slug            String        @unique
+  description     String
+  category        String // "Web Development", "Mobile App", "UI/UX Design", "Network & Server", "Cybersecurity", "IT Support"
+  startingPrice   Float // in IDR
+  deliveryDays    Int           @default(7)
+  revisionCount   Int           @default(3)
+  coverImage      String?
+  features        String? // JSON or comma separated string of inclusions
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([category])
+}
+
+model Portfolio {
+  id              String        @id @default(cuid())
+  talentProfileId String
+  talentProfile   TalentProfile @relation(fields: [talentProfileId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  category        String
+  projectUrl      String?
+  githubUrl       String?
+  imageUrl        String?
+  completionDate  DateTime?
+  tags            String? // Comma-separated tech stack
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+// ----------------------------------------------------
+// PROJECTS & PROPOSALS
+// ----------------------------------------------------
+
+model Project {
+  id                String      @id @default(cuid())
+  slug              String      @unique
+  title             String
+  description       String
+  category          String // e.g. "Web Development", "Mobile App", "Cybersecurity"
+  budgetMin         Float
+  budgetMax         Float
+  complexityLevel   String      @default("INTERMEDIATE") // ENTRY, INTERMEDIATE, EXPERT
+  estimatedDuration String      @default("2-4 Minggu")
+  status            String      @default("OPEN") // DRAFT, OPEN, IN_PROGRESS, COMPLETED, CANCELLED
+  clientId          String
+  client            User        @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Cascade)
+  selectedTalentId  String?
+  selectedTalent    User?       @relation("TalentProjects", fields: [selectedTalentId], references: [id], onDelete: SetNull)
+  attachments       String? // JSON array of file URLs
+  
+  // AI Generated fields
+  aiSummary         String?
+  aiSuggestedStack  String? // JSON string
+  aiComplexity      String?
+
+  proposals         Proposal[]
+  contracts         Contract[]
+  milestones        Milestone[]
+  reviews           Review[]
+  conversations     Conversation[]
+
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([clientId])
+}
+
+model Proposal {
+  id               String    @id @default(cuid())
+  projectId        String
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  talentId         String
+  talent           User      @relation(fields: [talentId], references: [id], onDelete: Cascade)
+  coverLetter      String
+  proposedBudget   Float // in IDR
+  proposedDuration String // e.g. "14 Hari"
+  aiAssisted       Boolean   @default(false)
+  status           String    @default("PENDING") // PENDING, ACCEPTED, REJECTED, WITHDRAWN
+  milestonesPlan   String?   // JSON representation of suggested milestones
+  contract         Contract?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([projectId, talentId])
+  @@index([projectId])
+  @@index([talentId])
+  @@index([status])
+}
+
+// ----------------------------------------------------
+// CONTRACTS & MILESTONES (ESCROW-LIKE FLOW)
+// ----------------------------------------------------
+
+model Contract {
+  id             String        @id @default(cuid())
+  projectId      String
+  project        Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  clientId       String
+  client         User          @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
+  talentId       String
+  talent         User          @relation("TalentContracts", fields: [talentId], references: [id], onDelete: Cascade)
+  proposalId     String        @unique
+  proposal       Proposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  totalAmount    Float // in IDR
+  platformFee    Float         @default(0) // Platform commission (e.g. 5-10%)
+  talentEarnings Float         @default(0) // totalAmount - platformFee
+  status         String        @default("ACTIVE") // ACTIVE, COMPLETED, DISPUTED, TERMINATED
+  startDate      DateTime      @default(now())
+  endDate        DateTime?
+  milestones     Milestone[]
+  transactions   Transaction[]
+  disputes       Dispute[]
+  reviews        Review[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([clientId])
+  @@index([talentId])
+  @@index([status])
+}
+
+model Milestone {
+  id                   String        @id @default(cuid())
+  contractId           String
+  contract             Contract      @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  projectId            String
+  project              Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title                String
+  description          String
+  order                Int           @default(1)
+  amount               Float // in IDR
+  dueDate              DateTime?
+  status               String        @default("PENDING") // PENDING, FUNDED, IN_PROGRESS, SUBMITTED, REVISION_REQUESTED, APPROVED
+  submissionNotes      String?
+  submissionUrl        String?
+  submissionAttachment String?
+  revisionNotes        String?
+  approvedAt           DateTime?
+  transactions         Transaction[]
+  disputes             Dispute[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([contractId])
+  @@index([status])
+}
+
+// ----------------------------------------------------
+// PAYMENTS & TRANSACTIONS (MIDTRANS / XENDIT / ESCROW)
+// ----------------------------------------------------
+
+model Transaction {
+  id              String     @id @default(cuid())
+  invoiceNumber   String     @unique // e.g. "INV-20261014-001"
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contractId      String?
+  contract        Contract?  @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  milestoneId     String?
+  milestone       Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  amount          Float
+  platformFee     Float      @default(0)
+  netAmount       Float      @default(0) // Amount after fee
+  type            String // PAYMENT_DEPOSIT, ESCROW_HOLD, ESCROW_RELEASE, PAYOUT, PLATFORM_FEE, REFUND
+  status          String     @default("PENDING") // PENDING, SUCCESS, FAILED, REFUNDED
+  paymentMethod   String? // QRIS, BANK_TRANSFER, GOPAY, CREDIT_CARD
+  referenceNumber String?
+  notes           String?
+  payments        Payment[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([invoiceNumber])
+  @@index([status])
+  @@index([type])
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  transactionId  String
+  transaction    Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  orderId        String      @unique // Midtrans/Xendit order_id
+  externalId     String? // External gateway reference ID
+  paymentGateway String      @default("MIDTRANS") // MIDTRANS, XENDIT, SIMULATOR
+  amount         Float
+  status         String      @default("PENDING") // PENDING, PAID, EXPIRED, FAILED
+  paymentUrl     String?
+  snapToken      String?
+  paymentMethod  String?
+  paidAt         DateTime?
+  metadata       String? // JSON metadata
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// ----------------------------------------------------
+// MESSAGING & REAL-TIME CHAT
+// ----------------------------------------------------
+
+model Conversation {
+  id            String    @id @default(cuid())
+  clientId      String
+  client        User      @relation("ClientConversations", fields: [clientId], references: [id], onDelete: Cascade)
+  talentId      String
+  talent        User      @relation("TalentConversations", fields: [talentId], references: [id], onDelete: Cascade)
+  projectId     String?
+  project       Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  lastMessageAt DateTime  @default(now())
+  messages      Message[]
+  createdAt     DateTime  @default(now())
+
+  @@unique([clientId, talentId, projectId])
+  @@index([clientId])
+  @@index([talentId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  attachmentUrl  String?
+  attachmentName String?
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
+
+// ----------------------------------------------------
+// REVIEWS & RATINGS
+// ----------------------------------------------------
+
+model Review {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contractId String
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation("GivenReviews", fields: [authorId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedReviews", fields: [receiverId], references: [id], onDelete: Cascade)
+  rating     Int      @default(5) // 1 to 5 stars
+  comment    String
+  roleType   String   @default("CLIENT_TO_TALENT") // CLIENT_TO_TALENT, TALENT_TO_CLIENT
+  createdAt  DateTime @default(now())
+
+  @@index([receiverId])
+  @@index([projectId])
+}
+
+// ----------------------------------------------------
+// NOTIFICATIONS
+// ----------------------------------------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String // PROPOSAL_RECEIVED, PROPOSAL_ACCEPTED, PAYMENT_SUCCESS, MILESTONE_SUBMITTED, MILESTONE_APPROVED, REVISION_REQUESTED, MESSAGE_RECEIVED, REVIEW_SUBMITTED, DISPUTE_OPENED
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+// ----------------------------------------------------
+// DISPUTES & MEDIATION
+// ----------------------------------------------------
+
+model Dispute {
+  id                String     @id @default(cuid())
+  contractId        String
+  contract          Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  milestoneId       String?
+  milestone         Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  initiatorId       String
+  initiator         User       @relation("InitiatedDisputes", fields: [initiatorId], references: [id], onDelete: Cascade)
+  respondentId      String
+  respondent        User       @relation("RespondentDisputes", fields: [respondentId], references: [id], onDelete: Cascade)
+  reason            String
+  description       String
+  evidenceUrl       String?
+  status            String     @default("OPEN") // OPEN, UNDER_REVIEW, RESOLVED, DISMISSED
+  resolutionNotes   String?
+  resolvedByAdminId String?
+  resolvedByAdmin   User?      @relation("ResolvedDisputes", fields: [resolvedByAdminId], references: [id], onDelete: SetNull)
+  refundAmount      Float      @default(0)
+  createdAt         DateTime   @default(now())
+  resolvedAt        DateTime?
+
+  @@index([contractId])
+  @@index([status])
+}
+
+// ----------------------------------------------------
+// AI AUDITING & LOGS
+// ----------------------------------------------------
+
+model AIInteraction {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String // PROJECT_BRIEF, TALENT_RECOMMENDATION, PROPOSAL_GENERATION, COMPLEXITY_ESTIMATION
+  prompt     String
+  response   String
+  tokensUsed Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([type])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String // USER_REGISTER, PROJECT_CREATE, MILESTONE_APPROVE, PAYMENT_VERIFIED, DISPUTE_RAISED, ADMIN_UPDATE
+  entityType String // User, Project, Milestone, Transaction, Dispute
+  entityId   String
+  details    String? // JSON representation of changes/metadata
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([action])
+}
