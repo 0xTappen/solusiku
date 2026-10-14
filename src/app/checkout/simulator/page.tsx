@@ -118,7 +118,7 @@ function SimulatorContent() {
               <div className="flex items-center gap-2">
                 <h1 className="font-semibold text-slate-900 text-base">Solusiku | Pembayaran</h1>
                 <Badge variant="outline" className="text-xs bg-white border-blue-200 text-blue-700">
-                  Midtrans / Xendit Sandbox
+                  Simulator Internal ? Bukan Transaksi Nyata
                 </Badge>
               </div>
               <p className="text-xs text-slate-500 flex items-center gap-1">
@@ -221,7 +221,7 @@ function SimulatorContent() {
                         <QrCode className="h-24 w-24 text-slate-800" />
                       </div>
                       <p className="text-xs text-slate-600 font-medium">
-                        Scan QRIS di atas dengan aplikasi e-wallet atau mobile banking apa saja.
+                        Ilustrasi QR untuk simulasi. Jangan melakukan transfer atau pembayaran nyata.
                       </p>
                     </div>
                   )}
@@ -257,7 +257,7 @@ function SimulatorContent() {
                   ) : (
                     <>
                       <CheckCircle2 className="h-4 w-4" />
-                      <span>Konfirmasi Pembayaran ({formatIDR(paymentData.amount)})</span>
+                      <span>Simulasikan Pembayaran ({formatIDR(paymentData.amount)})</span>
                     </>
                   )}
                 </Button>
@@ -317,10 +317,10 @@ function SimulatorContent() {
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs leading-relaxed space-y-1">
                   <div className="flex items-center gap-1 font-bold">
                     <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                    <span>Garansi Keamanan Escrow</span>
+                    <span>Informasi Simulasi</span>
                   </div>
                   <p>
-                    Uang Anda tidak langsung diberikan ke talenta. Dana diamankan di sistem Solusiku hingga Anda puas dengan hasil pekerjaan dan mengklik tombol setuju.
+                    Halaman ini hanya menguji alur milestone. Tidak ada dana nyata yang disimpan atau dipindahkan oleh simulator.
                   </p>
                 </div>
               </CardContent>
