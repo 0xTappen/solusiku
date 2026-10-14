@@ -181,7 +181,7 @@ export default async function ProjectDetailPage({
 
             {/* Budget Box */}
             <div className="p-5 rounded-2xl bg-blue-50/70 border border-blue-200/80 shrink-0 text-left lg:text-right">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                 Anggaran Project (IDR)
               </span>
               <p className="text-xl sm:text-2xl font-black text-blue-700 mt-0.5">
@@ -279,7 +279,7 @@ export default async function ProjectDetailPage({
                                 </div>
                                 <div>
                                   <span className="font-bold text-xs text-slate-900">{rev.author.name}</span>
-                                  <span className="text-[10px] text-slate-400 block">{rev.roleType === "CLIENT_TO_TALENT" ? "UMKM (Klien)" : "Talenta IT"}</span>
+                                  <span className="text-xs text-slate-400 block">{rev.roleType === "CLIENT_TO_TALENT" ? "UMKM (Klien)" : "Talenta IT"}</span>
                                 </div>
                               </div>
                               <div className="flex items-center gap-1">
@@ -380,7 +380,7 @@ export default async function ProjectDetailPage({
                   <div>
                     <h5 className="font-bold text-slate-900 text-sm">{project.client.name}</h5>
                     <p className="text-xs text-slate-500">{project.client.businessProfile?.companyName || "UMKM Mandiri"}</p>
-                    <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
+                    <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
                       <CheckCircle2 className="h-3 w-3" /> Akun Terverifikasi
                     </span>
                   </div>
@@ -449,7 +449,7 @@ export default async function ProjectDetailPage({
                 <ShieldCheck className="h-5 w-5 text-emerald-600" />
                 <span>Jaminan Transaksi Solusiku</span>
               </div>
-              <p className="leading-relaxed text-[11px]">
+              <p className="leading-relaxed text-xs">
                 Dana pembayaran disimpan di rekening escrow sistem Solusiku. Talenta baru menerima dana setelah hasil pekerjaan Anda setujui. Jika terjadi ketidaksesuaian, tim mediasi kami siap membantu.
               </p>
             </div>

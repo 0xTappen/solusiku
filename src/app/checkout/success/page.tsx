@@ -51,7 +51,7 @@ function SuccessContent() {
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <span>Dana Berstatus HELD (Aman)</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-emerald-700">
+              <p className="text-xs leading-relaxed text-emerald-700">
                 Talenta telah kami beri notifikasi bahwa milestone ini telah didanai penuh. Talenta dapat segera mulai mengerjakan tugas. Dana hanya akan dicairkan setelah Anda menyetujui hasil akhir.
               </p>
             </div>

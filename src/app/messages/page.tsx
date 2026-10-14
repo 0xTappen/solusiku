@@ -151,13 +151,13 @@ function MessagesContent() {
     <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex flex-col">
       <div className="mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col">
         <div className="mb-4">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Pesan & Diskusi Real-time</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Pesan & Kolaborasi</h1>
           <p className="text-xs text-slate-500">Komunikasi aman langsung antara UMKM dan Talenta IT.</p>
         </div>
 
-        <div className="flex-1 rounded-3xl border border-slate-200/90 bg-white shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[600px]">
+        <div className="flex-1 rounded-3xl border border-slate-200/90 bg-white shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[600px] chat-workspace">
           {/* Conversation List Sidebar */}
-          <div className="md:col-span-4 border-r border-slate-200/80 flex flex-col h-full bg-slate-50/50">
+          <div className="max-h-64 md:max-h-none md:col-span-4 border-r border-slate-200/80 flex flex-col h-full bg-slate-50/50">
             <div className="p-4 border-b border-slate-200/80 bg-white">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Semua Obrolan ({conversations.length})
@@ -198,15 +198,15 @@ function MessagesContent() {
                             {counterpart?.name || "Pengguna"}
                           </span>
                           {lastMsg && (
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               {formatDateTime(lastMsg.createdAt).slice(-5)}
                             </span>
                           )}
                         </div>
 
                         {c.project && (
-                          <span className="text-[10px] text-blue-600 font-medium truncate block">
-                            📁 {c.project.title}
+                          <span className="text-xs text-blue-600 font-medium truncate block">
+                             {c.project.title}
                           </span>
                         )}
 
@@ -236,7 +236,7 @@ function MessagesContent() {
                       {activeConv?.project && (
                         <Link
                           href={`/projects/${activeConv.project.id}`}
-                          className="text-[11px] text-blue-600 hover:underline flex items-center gap-1 font-medium"
+                          className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-medium"
                         >
                           <span>{activeConv.project.title}</span>
                           <ExternalLink className="h-2.5 w-2.5" />
@@ -264,8 +264,8 @@ function MessagesContent() {
                           <div
                             className={`max-w-[75%] rounded-2xl p-3 text-xs leading-relaxed space-y-1 shadow-xs ${
                               isMe
-                                ? "bg-blue-600 text-white rounded-tr-xs"
-                                : "bg-white text-slate-800 border border-slate-200 rounded-tl-xs"
+                                ? "neu-chat-sent text-slate-800 rounded-tr-xs"
+                                : "neu-chat-received text-slate-800 border border-slate-200 rounded-tl-xs"
                             }`}
                           >
                             <p className="whitespace-pre-line">{m.content}</p>
@@ -275,8 +275,8 @@ function MessagesContent() {
                                 href={m.attachmentUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className={`text-[11px] flex items-center gap-1 underline ${
-                                  isMe ? "text-blue-100" : "text-blue-600"
+                                className={`text-xs flex items-center gap-1 underline ${
+                                  isMe ? "text-blue-700" : "text-blue-600"
                                 }`}
                               >
                                 <Paperclip className="h-3 w-3" />
@@ -284,7 +284,7 @@ function MessagesContent() {
                               </a>
                             )}
                           </div>
-                          <span className="text-[9px] text-slate-400 mt-0.5 px-1">
+                          <span className="text-xs text-slate-400 mt-0.5 px-1">
                             {formatDateTime(m.createdAt).slice(-5)}
                           </span>
                         </div>
@@ -304,7 +304,7 @@ function MessagesContent() {
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Tulis pesan untuk talenta / UMKM..."
-                    className="flex-1 h-11 rounded-xl border border-slate-300 px-4 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                    aria-label="Tulis pesan" id="message-content" className="min-w-0 flex-1 h-11 rounded-xl border border-slate-300 px-4 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                   />
                   <Button
                     type="submit"

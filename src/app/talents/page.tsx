@@ -1,3 +1,4 @@
+import { MarketplaceFilters } from "@/components/marketplace-filters";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/utils";
@@ -72,7 +73,7 @@ export default async function TalentsDirectoryPage({
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="text"
-                name="q"
+                id="directory-search" aria-label="Cari di direktori" name="q"
                 defaultValue={q || ""}
                 placeholder="Cari talenta berdasarkan nama, spesialisasi, atau keahlian..."
                 className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -81,7 +82,7 @@ export default async function TalentsDirectoryPage({
 
             <div className="md:col-span-3">
               <select
-                name="category"
+                id="directory-category" aria-label="Kategori IT" name="category"
                 defaultValue={category || ""}
                 className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
@@ -104,7 +105,7 @@ export default async function TalentsDirectoryPage({
         </div>
 
         {/* Talents Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <MarketplaceFilters mode="talents" items={talents.map(t => ({ price: t.talentProfile?.hourlyRate || 100000, rating: t.talentProfile?.rating || 0, skills: t.talentProfile?.skills.map(s => s.skill.name).join(" ") || "" }))}>
           {talents.map((t) => {
             const p = t.talentProfile;
             return (
@@ -154,12 +155,12 @@ export default async function TalentsDirectoryPage({
                   {/* Skills */}
                   <div className="flex flex-wrap gap-1">
                     {p?.skills.slice(0, 5).map((s) => (
-                      <span key={s.id} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-medium">
+                      <span key={s.id} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
                         {s.skill.name}
                       </span>
                     ))}
                     {p?.skills && p.skills.length > 5 && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-400 text-[10px]">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-400 text-xs">
                         +{p.skills.length - 5}
                       </span>
                     )}
@@ -167,7 +168,7 @@ export default async function TalentsDirectoryPage({
 
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-slate-400 block font-semibold">Tarif Per Jam:</span>
+                      <span className="text-xs text-slate-400 block font-semibold">Tarif Per Jam:</span>
                       <span className="text-sm font-extrabold text-slate-900">{formatIDR(p?.hourlyRate || 100000)}/jam</span>
                     </div>
 
@@ -181,7 +182,7 @@ export default async function TalentsDirectoryPage({
               </Card>
             );
           })}
-        </div>
+        </MarketplaceFilters>
       </div>
     </div>
   );

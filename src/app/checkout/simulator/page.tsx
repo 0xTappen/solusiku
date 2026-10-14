@@ -107,28 +107,28 @@ function SimulatorContent() {
 
   return (
     <div className="min-h-screen bg-slate-100/70 py-12">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {/* Gateway Header */}
-        <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-200">
+        <div className="flex flex-wrap gap-4 items-center justify-between pb-6 mb-6 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-lg">
               S
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-slate-900 text-base">Solusiku Payment Gateway</span>
-                <Badge variant="outline" className="text-[10px] bg-white border-blue-200 text-blue-700">
+                <h1 className="font-semibold text-slate-900 text-base">Solusiku | Pembayaran</h1>
+                <Badge variant="outline" className="text-xs bg-white border-blue-200 text-blue-700">
                   Midtrans / Xendit Sandbox
                 </Badge>
               </div>
-              <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                <Lock className="h-3 w-3 text-emerald-600" /> Transaksi Terenkripsi 256-bit SSL & Escrow Protection
+              <p className="text-xs text-slate-500 flex items-center gap-1">
+                <Lock className="h-3 w-3 text-emerald-600" /> Simulasi pembayaran berbasis milestone
               </p>
             </div>
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] text-slate-400 block font-mono">Invoice #{transaction.invoiceNumber}</span>
+            <span className="text-xs text-slate-400 block font-mono">Invoice #{transaction.invoiceNumber}</span>
             <span className="text-xs font-bold text-slate-700 font-mono">Order: {orderId}</span>
           </div>
         </div>
@@ -158,7 +158,7 @@ function SimulatorContent() {
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-900">QRIS Instan</p>
-                        <p className="text-[11px] text-slate-500">BCA, GoPay, OVO, Dana, ShopeePay</p>
+                        <p className="text-xs text-slate-500">BCA, GoPay, OVO, Dana, ShopeePay</p>
                       </div>
                     </div>
                     <span className="h-4 w-4 rounded-full border border-slate-300 flex items-center justify-center">
@@ -181,7 +181,7 @@ function SimulatorContent() {
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-900">Virtual Account Bank</p>
-                        <p className="text-[11px] text-slate-500">BCA, Mandiri, BNI, BRI (Otomatis)</p>
+                        <p className="text-xs text-slate-500">BCA, Mandiri, BNI, BRI (Otomatis)</p>
                       </div>
                     </div>
                     <span className="h-4 w-4 rounded-full border border-slate-300 flex items-center justify-center">
@@ -204,7 +204,7 @@ function SimulatorContent() {
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-900">Kartu Debit / Kredit</p>
-                        <p className="text-[11px] text-slate-500">Visa, Mastercard, JCB (3D Secure)</p>
+                        <p className="text-xs text-slate-500">Visa, Mastercard, JCB (3D Secure)</p>
                       </div>
                     </div>
                     <span className="h-4 w-4 rounded-full border border-slate-300 flex items-center justify-center">
@@ -220,7 +220,7 @@ function SimulatorContent() {
                       <div className="h-32 w-32 mx-auto bg-white p-2 rounded-xl border border-slate-300 flex items-center justify-center">
                         <QrCode className="h-24 w-24 text-slate-800" />
                       </div>
-                      <p className="text-[11px] text-slate-600 font-medium">
+                      <p className="text-xs text-slate-600 font-medium">
                         Scan QRIS di atas dengan aplikasi e-wallet atau mobile banking apa saja.
                       </p>
                     </div>
@@ -228,18 +228,18 @@ function SimulatorContent() {
 
                   {selectedMethod === "VIRTUAL_ACCOUNT" && (
                     <div className="space-y-1.5 py-2">
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Nomor Virtual Account BCA:</span>
+                      <span className="text-xs text-slate-400 uppercase font-semibold">Nomor Virtual Account BCA:</span>
                       <p className="text-xl font-mono font-black text-slate-900 tracking-wider">
                         8802 0812 9982 7710
                       </p>
-                      <p className="text-[11px] text-slate-500">Nama Rekening: SOLUSIKU ESCROW ID</p>
+                      <p className="text-xs text-slate-500">Nama Rekening: SOLUSIKU ESCROW ID</p>
                     </div>
                   )}
 
                   {selectedMethod === "CREDIT_CARD" && (
                     <div className="space-y-1 py-2 text-left text-xs text-slate-600">
                       <p className="font-semibold text-slate-900">Hosted 3DS Simulation Mode</p>
-                      <p className="text-[11px]">Sistem tidak menyimpan nomor kartu kredit/debit secara langsung sesuai standar PCI-DSS.</p>
+                      <p className="text-xs">Sistem tidak menyimpan nomor kartu kredit/debit secara langsung sesuai standar PCI-DSS.</p>
                     </div>
                   )}
                 </div>
@@ -277,9 +277,9 @@ function SimulatorContent() {
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between gap-4 text-slate-600">
                     <span>Project:</span>
-                    <span className="font-semibold text-slate-900 text-right line-clamp-1 max-w-[150px]">
+                    <span className="font-semibold text-slate-900 text-right max-w-[65%] break-words">
                       {contract?.project?.title || "Project Solusiku"}
                     </span>
                   </div>
@@ -297,24 +297,24 @@ function SimulatorContent() {
                       <span className="font-medium text-slate-800">{formatIDR(transaction.amount)}</span>
                     </div>
 
-                    <div className="flex justify-between text-slate-500 text-[11px]">
+                    <div className="flex justify-between text-slate-500 text-xs">
                       <span>Biaya Platform (8%):</span>
                       <span>{formatIDR(transaction.platformFee)}</span>
                     </div>
 
-                    <div className="flex justify-between text-emerald-700 font-semibold text-[11px] pt-1">
+                    <div className="flex justify-between text-emerald-700 font-semibold text-xs pt-1">
                       <span>Alokasi Payout Talenta:</span>
                       <span>{formatIDR(transaction.netAmount)}</span>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200 flex justify-between items-center text-sm">
+                  <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-2 justify-between items-center text-sm">
                     <span className="font-black text-slate-900">Total Pembayaran:</span>
                     <span className="text-lg font-black text-blue-600">{formatIDR(paymentData.amount)}</span>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] leading-relaxed space-y-1">
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs leading-relaxed space-y-1">
                   <div className="flex items-center gap-1 font-bold">
                     <ShieldCheck className="h-4 w-4 text-emerald-600" />
                     <span>Garansi Keamanan Escrow</span>

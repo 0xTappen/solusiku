@@ -87,7 +87,7 @@ export default async function ProjectsDirectoryPage({
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="text"
-                name="q"
+                id="directory-search" aria-label="Cari di direktori" name="q"
                 defaultValue={q || ""}
                 placeholder="Cari judul project atau teknologi (misal: POS Kasir, MikroTik, Figma)..."
                 className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -96,7 +96,7 @@ export default async function ProjectsDirectoryPage({
 
             <div className="md:col-span-4">
               <select
-                name="category"
+                id="directory-category" aria-label="Kategori IT" name="category"
                 defaultValue={category || ""}
                 className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
@@ -140,14 +140,14 @@ export default async function ProjectsDirectoryPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge
                           variant={proj.status === "OPEN" ? "secondary" : proj.status === "IN_PROGRESS" ? "default" : "accent"}
-                          className="text-[10px]"
+                          className="text-xs"
                         >
                           {proj.status === "OPEN" ? "Menerima Bidding" : proj.status === "IN_PROGRESS" ? "Sedang Dikerjakan" : "Selesai"}
                         </Badge>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           {proj.category}
                         </Badge>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {formatDate(proj.createdAt)}
                         </span>
                       </div>
@@ -177,7 +177,7 @@ export default async function ProjectsDirectoryPage({
 
                     <div className="pt-4 lg:pt-0 lg:pl-6 lg:border-l border-slate-100 shrink-0 text-left lg:text-right space-y-2">
                       <div>
-                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Estimasi Budget</span>
+                        <span className="text-xs text-slate-400 block font-semibold uppercase">Estimasi Budget</span>
                         <span className="text-lg font-black text-slate-900 block">
                           {formatIDR(proj.budgetMin)} - {formatIDR(proj.budgetMax)}
                         </span>

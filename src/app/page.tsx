@@ -142,52 +142,19 @@ export default async function HomePage() {
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 rounded-full bg-blue-100/80 px-3.5 py-1.5 text-xs font-semibold text-blue-800 border border-blue-200 shadow-xs">
                 <Sparkles className="h-4 w-4 text-blue-600 animate-spin" />
-                <span>Teknologi AI Konsultan IT Pertama untuk UMKM Indonesia</span>
+                <span>MITRA DIGITAL UNTUK PERTUMBUHAN BISNIS</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
-                Solusi IT Terpercaya untuk <br className="hidden sm:inline" />
-                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 bg-clip-text text-transparent">
-                  Kemajuan UMKM
-                </span>{" "}
-                Indonesia
-              </h1>
-
-              <p className="text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                Hubungkan kebutuhan bisnis Anda dengan talenta IT berbakat—fresh graduate, junior dev, UI/UX designer, network engineer, hingga spesialis keamanan siber. Pembayaran aman bergaransi milestone escrow.
-              </p>
-
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 leading-[1.15]">Temukan Talenta IT yang Tepat untuk <span className="text-blue-600">Bisnis Anda</span></h1>
+              <p className="text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">Bangun solusi digital bersama profesional IT. Temukan keahlian yang sesuai, susun kebutuhan project, dan kelola kolaborasi dalam satu platform.</p>
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
-                <Link href="/projects/create">
-                  <Button size="lg" className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-amber-300" />
-                    <span>Buat Project Dibantu AI</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-
-                <Link href="/talents">
-                  <Button size="lg" variant="outline" className="w-full sm:w-auto border-slate-300 hover:bg-slate-50">
-                    Jelajahi Talenta IT
-                  </Button>
-                </Link>
+              <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                <Link href="/talents"><Button id="hero-find-talent" size="lg" className="w-full">Cari Talent IT <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+                <Link href="/projects/create"><Button id="hero-create-project" size="lg" variant="outline" className="w-full">Buat Project</Button></Link>
               </div>
-
               {/* Key Value Props */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200/80 max-w-lg mx-auto lg:mx-0 text-left">
-                <div>
-                  <p className="text-2xl font-black text-slate-900">100%</p>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">Escrow Rekber Aman</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-black text-blue-600">500+</p>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">Talenta IT Terverifikasi</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-black text-emerald-600">8%</p>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">Platform Fee Rendah</p>
-                </div>
+              <div className="flex flex-wrap gap-5 pt-6 text-xs font-medium text-slate-600">
+                <span>Profil & portofolio talent</span><span>Progress berbasis milestone</span><span>Review kolaborasi</span>
               </div>
             </div>
 
@@ -200,15 +167,15 @@ export default async function HomePage() {
       </section>
 
       {/* HOW IT WORKS / ESCROW MILESTONE FLOW */}
-      <section className="py-16 bg-white border-b border-slate-200/70">
+      <section id="tentang-kami" className="py-16 bg-white border-b border-slate-200/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <Badge variant="secondary" className="mb-2">Alur Kerja Aman & Transparan</Badge>
             <h2 className="text-3xl font-black tracking-tight text-slate-900">
-              Bagaimana Solusiku Melindungi UMKM & Talenta
+              Kolaborasi terstruktur, dari ide hingga hasil
             </h2>
             <p className="text-sm text-slate-500 mt-2">
-              Sistem pembayaran bertahap (milestone) dengan rekening bersama resmi. Bebas risiko hasil tidak sesuai atau uang dibawa lari.
+              Susun kebutuhan, pilih talent, dan pantau hasil pekerjaan melalui milestone yang disepakati.
             </p>
           </div>
 
@@ -299,7 +266,7 @@ export default async function HomePage() {
                         <h3 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
                           {cat.title}
                         </h3>
-                        <Badge variant="outline" className="text-[10px]">{cat.count}</Badge>
+                        <Badge variant="outline" className="text-xs">{cat.count}</Badge>
                       </div>
                       <p className="text-xs text-slate-500 mt-2 leading-relaxed">
                         {cat.desc}
@@ -373,7 +340,7 @@ export default async function HomePage() {
                         {p?.skills.map((s) => (
                           <span
                             key={s.id}
-                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-medium"
+                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium"
                           >
                             {s.skill.name}
                           </span>
@@ -383,7 +350,7 @@ export default async function HomePage() {
 
                     <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-slate-400 block">Tarif Mulai</span>
+                        <span className="text-xs text-slate-400 block">Tarif Mulai</span>
                         <span className="text-xs font-bold text-slate-900">
                           {formatIDR(p?.hourlyRate || 100000)}/jam
                         </span>
@@ -430,7 +397,7 @@ export default async function HomePage() {
                   {srv.coverImage && (
                     <div className="h-44 w-full overflow-hidden bg-slate-100 relative">
                       <img src={srv.coverImage} alt={srv.title} className="h-full w-full object-cover hover:scale-105 transition-transform duration-300" />
-                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white backdrop-blur-xs text-[10px]">
+                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white backdrop-blur-xs text-xs">
                         {srv.category}
                       </Badge>
                     </div>
@@ -452,7 +419,7 @@ export default async function HomePage() {
 
                     <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-slate-400 block">Mulai dari</span>
+                        <span className="text-xs text-slate-400 block">Mulai dari</span>
                         <span className="text-base font-extrabold text-blue-600">
                           {formatIDR(srv.startingPrice)}
                         </span>

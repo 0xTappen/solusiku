@@ -120,7 +120,7 @@ export default function LoginPage() {
               className="p-2.5 rounded-xl bg-white border border-blue-200 text-left hover:border-blue-500 hover:shadow-xs transition-all"
             >
               <span className="font-bold text-slate-900 text-xs block truncate">Klien UMKM</span>
-              <span className="text-[10px] text-blue-600 font-medium block">Ahmad Fauzi</span>
+              <span className="text-xs text-blue-600 font-medium block">Ahmad Fauzi</span>
             </button>
 
             <button
@@ -129,7 +129,7 @@ export default function LoginPage() {
               className="p-2.5 rounded-xl bg-white border border-emerald-200 text-left hover:border-emerald-500 hover:shadow-xs transition-all"
             >
               <span className="font-bold text-slate-900 text-xs block truncate">Talenta IT</span>
-              <span className="text-[10px] text-emerald-600 font-medium block">Rizky Pratama</span>
+              <span className="text-xs text-emerald-600 font-medium block">Rizky Pratama</span>
             </button>
 
             <button
@@ -138,7 +138,7 @@ export default function LoginPage() {
               className="p-2.5 rounded-xl bg-white border border-slate-300 text-left hover:border-slate-500 hover:shadow-xs transition-all"
             >
               <span className="font-bold text-slate-900 text-xs block truncate">Admin Panel</span>
-              <span className="text-[10px] text-slate-500 font-medium block">Budi Santoso</span>
+              <span className="text-xs text-slate-500 font-medium block">Budi Santoso</span>
             </button>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function LoginPage() {
                   <label className="text-xs font-bold text-slate-800">
                     Kata Sandi
                   </label>
-                  <span className="text-[11px] text-blue-600 hover:underline cursor-pointer">
+                  <span className="text-xs text-blue-600 hover:underline cursor-pointer">
                     Lupa sandi?
                   </span>
                 </div>

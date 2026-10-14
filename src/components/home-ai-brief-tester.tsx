@@ -55,8 +55,8 @@ export function HomeAIBriefTester() {
             <Bot className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-sm">Coba Asisten AI Solusiku</h3>
-            <p className="text-[11px] text-slate-500">Ketik kebutuhan bisnis sederhana Anda</p>
+            <h3 className="font-bold text-slate-900 text-sm">Business AI Assistant</h3>
+            <p className="text-xs text-slate-500">Susun kebutuhan digital secara terstruktur</p>
           </div>
         </div>
         <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -68,7 +68,7 @@ export function HomeAIBriefTester() {
             <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
               Apa yang dibutuhkan usaha Anda saat ini?
             </label>
-            <textarea
+            <textarea id="home-ai-prompt" aria-label="Kebutuhan bisnis"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
@@ -78,25 +78,25 @@ export function HomeAIBriefTester() {
           </div>
 
           <div>
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
-              Pilih Contoh Kebutuhan UMKM:
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
+              Mulai dari kebutuhan bisnis:
             </span>
             <div className="space-y-1.5">
               {samplePrompts.map((p, idx) => (
                 <button
-                  key={idx}
+                  key={idx} id={`ai-suggestion-${idx}`}
                   type="button"
                   onClick={() => setPrompt(p)}
-                  className="w-full text-left p-2 rounded-lg bg-slate-50 hover:bg-blue-50/80 text-[11px] text-slate-600 hover:text-blue-700 transition-colors border border-slate-200/60 line-clamp-1"
+                  className="w-full text-left p-2 rounded-lg bg-slate-50 hover:bg-blue-50/80 text-xs text-slate-600 hover:text-blue-700 transition-colors border border-slate-200/60 line-clamp-1"
                 >
-                  &ldquo;{p}&rdquo;
+                  {["Buat project brief", "Rencanakan solusi digital", "Susun kebutuhan infrastruktur"][idx]}
                 </button>
               ))}
             </div>
           </div>
 
           <Button
-            onClick={handleGenerate}
+            id="generate-home-brief" onClick={handleGenerate}
             disabled={loading}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center justify-center gap-2 text-xs h-11"
           >
@@ -108,7 +108,7 @@ export function HomeAIBriefTester() {
             ) : (
               <>
                 <Sparkles className="h-4 w-4 text-amber-300" />
-                <span>Analisis & Susun Brief AI Otomatis</span>
+                <span>Buat Project Brief</span>
               </>
             )}
           </Button>
@@ -120,48 +120,48 @@ export function HomeAIBriefTester() {
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               <span>Brief Berhasil Disusun!</span>
             </div>
-            <p className="text-[11px] text-emerald-700">{result.aiSummary}</p>
+            <p className="text-xs text-emerald-700">{result.aiSummary}</p>
           </div>
 
           <div className="space-y-2">
             <div>
-              <span className="text-[10px] text-slate-400 uppercase font-semibold">Judul Project Disarankan:</span>
+              <span className="text-xs text-slate-400 uppercase font-semibold">Judul Project Disarankan:</span>
               <p className="text-xs font-bold text-slate-900 mt-0.5">{result.title}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Kategori:</span>
+                <span className="text-xs text-slate-400 uppercase font-semibold">Kategori:</span>
                 <p className="text-xs font-semibold text-blue-600">{result.category}</p>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Kompleksitas:</span>
+                <span className="text-xs text-slate-400 uppercase font-semibold">Kompleksitas:</span>
                 <p className="text-xs font-semibold text-slate-800">{result.complexityLevel}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimasi Budget:</span>
+                <span className="text-xs text-slate-400 uppercase font-semibold">Estimasi Budget:</span>
                 <p className="text-xs font-bold text-emerald-600">
                   {formatIDR(result.budgetMin)} - {formatIDR(result.budgetMax)}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimasi Waktu:</span>
+                <span className="text-xs text-slate-400 uppercase font-semibold">Estimasi Waktu:</span>
                 <p className="text-xs font-semibold text-slate-800">{result.estimatedDuration}</p>
               </div>
             </div>
 
             <div className="pt-2 border-t border-slate-100">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">
+              <span className="text-xs text-slate-400 uppercase font-semibold block mb-1">
                 Rekomendasi Tech Stack:
               </span>
               <div className="flex flex-wrap gap-1">
                 {result.suggestedStack?.map((tech: string, i: number) => (
                   <span
                     key={i}
-                    className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-medium"
+                    className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
                   >
                     {tech}
                   </span>

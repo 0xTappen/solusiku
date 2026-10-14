@@ -182,7 +182,7 @@ export default function CreateProjectPage() {
         </div>
 
         {/* Step indicator tabs */}
-        <div className="flex border-b border-slate-200 mb-8">
+        <div className="flex flex-wrap gap-2 border-b border-slate-200 mb-8">
           <button
             onClick={() => setStep("AI_ASSISTANT")}
             className={`flex items-center gap-2 pb-3 px-4 font-semibold text-sm border-b-2 transition-colors ${
@@ -216,7 +216,7 @@ export default function CreateProjectPage() {
                   <Bot className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Asisten AI Konsultan Solusiku</h3>
+                  <h3 className="font-bold text-slate-900 text-sm">Asisten Perencanaan Bisnis</h3>
                   <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
                     Tidak perlu mengerti istilah teknis seperti database atau framework. Cukup jelaskan masalah operasional usaha Anda (misal: antrean lambat, pembukuan manual, internet kafe sering putus), AI akan menyusun dokumen kebutuhan yang siap dikerjakan talenta IT.
                   </p>
@@ -260,7 +260,7 @@ export default function CreateProjectPage() {
                     rows={5}
                     placeholder="Contoh: Kami punya kafe kopi 2 lantai di Bandung. Saat ini pencatatan kasir masih manual di buku, pesanan sering salah antara kasir dan barista. Kami butuh aplikasi kasir berbasis tablet yang bisa cetak struk bluetooth dan kirim laporan harian via WhatsApp."
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     Semakin detail Anda menceritakan alur usaha, semakin akurat rekomendasi AI.
                   </p>
                 </div>
@@ -392,7 +392,7 @@ export default function CreateProjectPage() {
                         onChange={(e) => setBudgetMin(Number(e.target.value))}
                         required
                       />
-                      <span className="text-[10px] text-slate-400 mt-1 block">
+                      <span className="text-xs text-slate-400 mt-1 block">
                         {formatIDR(budgetMin)}
                       </span>
                     </div>
@@ -408,7 +408,7 @@ export default function CreateProjectPage() {
                         onChange={(e) => setBudgetMax(Number(e.target.value))}
                         required
                       />
-                      <span className="text-[10px] text-slate-400 mt-1 block">
+                      <span className="text-xs text-slate-400 mt-1 block">
                         {formatIDR(budgetMax)}
                       </span>
                     </div>
@@ -452,7 +452,7 @@ export default function CreateProjectPage() {
                       className="font-mono text-xs"
                       required
                     />
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-xs text-slate-400 mt-1">
                       Anda dapat mengubah teks hasil AI di atas sebelum mempublikasikan project.
                     </p>
                   </div>

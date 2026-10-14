@@ -103,7 +103,7 @@ export default async function AdminDashboardPage() {
                 </div>
               </div>
               <p className="text-2xl font-black text-slate-900 mt-2">{formatIDR(totalGMV)}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Total volume transaksi project</span>
+              <span className="text-xs text-slate-400 mt-0.5 block">Total volume transaksi project</span>
             </CardContent>
           </Card>
 
@@ -116,7 +116,7 @@ export default async function AdminDashboardPage() {
                 </div>
               </div>
               <p className="text-2xl font-black text-emerald-600 mt-2">{formatIDR(platformFees)}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Komisi platform 8% terkumpul</span>
+              <span className="text-xs text-slate-400 mt-0.5 block">Komisi platform 8% terkumpul</span>
             </CardContent>
           </Card>
 
@@ -129,7 +129,7 @@ export default async function AdminDashboardPage() {
                 </div>
               </div>
               <p className="text-2xl font-black text-slate-900 mt-2">{totalUsers}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">UMKM dan Talenta IT terdaftar</span>
+              <span className="text-xs text-slate-400 mt-0.5 block">UMKM dan Talenta IT terdaftar</span>
             </CardContent>
           </Card>
 
@@ -142,7 +142,7 @@ export default async function AdminDashboardPage() {
                 </div>
               </div>
               <p className="text-2xl font-black text-rose-600 mt-2">{openDisputes}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Perlu mediasi admin</span>
+              <span className="text-xs text-slate-400 mt-0.5 block">Perlu mediasi admin</span>
             </CardContent>
           </Card>
         </div>
@@ -161,10 +161,10 @@ export default async function AdminDashboardPage() {
 
         {/* Users Management Table */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Manajemen Pengguna</h2>
+          <h2 id="users" className="scroll-mt-28 text-xl font-bold text-slate-900">Manajemen Pengguna</h2>
           <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px] tracking-wider">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
                 <tr>
                   <th className="p-3.5 pl-5">Nama & Email</th>
                   <th className="p-3.5">Peran</th>
@@ -179,12 +179,12 @@ export default async function AdminDashboardPage() {
                   <tr key={u.id} className="hover:bg-slate-50/60">
                     <td className="p-3.5 pl-5">
                       <span className="font-bold text-slate-900 block">{u.name}</span>
-                      <span className="text-[11px] text-slate-400">{u.email}</span>
+                      <span className="text-xs text-slate-400">{u.email}</span>
                     </td>
                     <td className="p-3.5">
                       <Badge
                         variant={u.role === "CLIENT" ? "default" : u.role === "TALENT" ? "secondary" : "dark"}
-                        className="text-[10px]"
+                        className="text-xs"
                       >
                         {u.role}
                       </Badge>
@@ -212,10 +212,10 @@ export default async function AdminDashboardPage() {
 
         {/* Security & Transaction Audit Logs */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Audit Log Transaksi & Keamanan</h2>
+          <h2 id="payments" className="scroll-mt-28 text-xl font-bold text-slate-900">Audit Log Transaksi & Keamanan</h2>
           <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px] tracking-wider">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
                 <tr>
                   <th className="p-3.5 pl-5">Aksi / Event</th>
                   <th className="p-3.5">User</th>
@@ -224,7 +224,7 @@ export default async function AdminDashboardPage() {
                   <th className="p-3.5 pr-5">Waktu</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-slate-100 font-mono text-xs">
                 {auditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50/60">
                     <td className="p-3.5 pl-5 font-bold text-blue-700">{log.action}</td>

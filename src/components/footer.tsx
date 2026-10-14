@@ -7,15 +7,15 @@ export function Footer() {
       {/* Trust & Guarantee Banner */}
       <div className="border-b border-slate-100 bg-slate-50/80">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="flex items-start gap-3.5">
               <div className="p-2.5 rounded-xl bg-blue-100 text-blue-700">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div>
-                <h4 className="font-bold text-slate-900 text-sm">Escrow Protection Garansi</h4>
+                <h4 className="font-bold text-slate-900 text-sm">Pembayaran Bertahap</h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Dana disimpan aman di rekening escrow sistem Solusiku dan hanya cair ke talenta setelah milestone disetujui klien.
+                  Kelola pembayaran berdasarkan milestone dan tinjau hasil pekerjaan sebelum memberikan persetujuan.
                 </p>
               </div>
             </div>
@@ -87,7 +87,7 @@ export function Footer() {
               <li><Link href="/projects/create" className="hover:text-blue-600 font-semibold text-blue-600 flex items-center gap-1">Buat Project + AI <ArrowUpRight className="h-3 w-3" /></Link></li>
               <li><Link href="/talents" className="hover:text-blue-600">Cari Talenta Terverifikasi</Link></li>
               <li><Link href="/dashboard/client" className="hover:text-blue-600">Dashboard Klien</Link></li>
-              <li><Link href="/checkout/simulator" className="hover:text-blue-600">Simulasi Escrow Payment</Link></li>
+              <li><Link href="/projects" className="hover:text-blue-600">Panduan Project & Pembayaran</Link></li>
             </ul>
           </div>
 
@@ -104,8 +104,8 @@ export function Footer() {
         </div>
 
         <div className="mt-12 border-t border-slate-100 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <p>© {new Date().getFullYear()} Solusiku Indonesia. Hak Cipta Dilindungi.</p>
-          <div className="flex items-center gap-4">
+          <p>&copy; {new Date().getFullYear()} Solusiku Indonesia. Hak Cipta Dilindungi.</p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <span className="hover:text-slate-600 cursor-pointer">Syarat & Ketentuan</span>
             <span className="hover:text-slate-600 cursor-pointer">Kebijakan Privasi</span>
             <span className="hover:text-slate-600 cursor-pointer">Bantuan Dispute</span>

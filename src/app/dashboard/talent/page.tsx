@@ -1,3 +1,4 @@
+import { NeuStatCard } from "@/components/ui/neu";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -92,7 +93,7 @@ export default async function TalentDashboardPage() {
           <div>
             <Badge variant="secondary" className="mb-2">Dashboard Talenta IT</Badge>
             <h1 className="text-3xl font-black tracking-tight text-slate-900">
-              Halo, {user.name} 💻
+              Selamat datang, {user.name}
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               Pantau kontrak aktif, serahkan deliverable milestone, dan cek saldo payout Anda.
@@ -108,70 +109,10 @@ export default async function TalentDashboardPage() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Total Penghasilan Cair</span>
-                <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
-                  <DollarSign className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-emerald-600 mt-2">
-                {formatIDR(profile?.totalEarnings || 0)}
-              </p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Siap ditransfer ke rekening</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Dana Diamankan di Escrow</span>
-                <div className="p-2 rounded-xl bg-blue-100 text-blue-700">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-blue-600 mt-2">{formatIDR(heldInEscrow)}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Akan cair setelah milestone approved</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Kontrak Sedang Berjalan</span>
-                <div className="p-2 rounded-xl bg-indigo-100 text-indigo-700">
-                  <Briefcase className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{activeContracts.length}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Project dalam pengerjaan</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Rating & Reputasi</span>
-                <div className="p-2 rounded-xl bg-amber-100 text-amber-700">
-                  <Star className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2 flex items-center gap-1.5">
-                <span>{profile?.rating.toFixed(1) || "5.0"}</span>
-                <span className="text-xs text-slate-400 font-normal">/ 5.0</span>
-              </p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">
-                {profile?.reviewCount || 0} Ulasan Klien
-              </span>
-            </CardContent>
-          </Card>
-        </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"><NeuStatCard label="Total Penghasilan" value={formatIDR(profile?.totalEarnings || 0)} description="Pendapatan dari project" /><NeuStatCard label="Dana Milestone" value={formatIDR(heldInEscrow)} description="Menunggu persetujuan hasil" /><NeuStatCard label="Kontrak Aktif" value={activeContracts.length} description="Project dalam pengerjaan" /><NeuStatCard label="Rating & Reputasi" value={profile?.rating.toFixed(1) || "5.0"} description={`${profile?.reviewCount || 0} ulasan klien`} /></div>
         {/* Ongoing Contracts & Milestones */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Kontrak & Tugas Milestone Aktif</h2>
+          <h2 id="projects" className="scroll-mt-28 text-xl font-bold text-slate-900">Kontrak & Tugas Milestone Aktif</h2>
 
           {activeContracts.length === 0 ? (
             <Card className="border border-slate-200/90 bg-white p-8 text-center space-y-3">
@@ -188,7 +129,7 @@ export default async function TalentDashboardPage() {
                 <Card key={c.id} className="border border-slate-200/90 bg-white p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
-                      <Badge variant="default" className="text-[10px] mb-1">Kontrak Aktif</Badge>
+                      <Badge variant="default" className="text-xs mb-1">Kontrak Aktif</Badge>
                       <h3 className="font-bold text-slate-900 text-lg hover:text-blue-600">
                         <Link href={`/projects/${c.projectId}`}>{c.project.title}</Link>
                       </h3>
@@ -198,7 +139,7 @@ export default async function TalentDashboardPage() {
                     </div>
 
                     <div className="text-left sm:text-right shrink-0">
-                      <span className="text-[10px] text-slate-400 block uppercase font-semibold">Total Nilai Kontrak</span>
+                      <span className="text-xs text-slate-400 block uppercase font-semibold">Total Nilai Kontrak</span>
                       <span className="text-lg font-black text-slate-900">{formatIDR(c.totalAmount)}</span>
                       <span className="text-xs text-emerald-600 font-bold block">
                         Net Payout: {formatIDR(c.talentEarnings)}
@@ -215,11 +156,11 @@ export default async function TalentDashboardPage() {
                           key={m.id}
                           className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1.5"
                         >
-                          <div className="flex justify-between items-start">
+                          <div className="flex flex-wrap justify-between items-start gap-2">
                             <span className="font-bold text-slate-800 line-clamp-1">{m.title}</span>
                             <span className="font-mono font-bold text-slate-900">{formatIDR(m.amount)}</span>
                           </div>
-                          <div className="flex items-center justify-between pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                             <Badge
                               variant={
                                 m.status === "APPROVED"
@@ -230,7 +171,7 @@ export default async function TalentDashboardPage() {
                                   ? "secondary"
                                   : "outline"
                               }
-                              className="text-[9px]"
+                              className="text-xs"
                             >
                               {m.status}
                             </Badge>
@@ -249,9 +190,10 @@ export default async function TalentDashboardPage() {
           )}
         </div>
 
+        <div id="payments" className="scroll-mt-28 neu-card p-6"><h2 className="text-xl font-semibold mb-4">Riwayat Pendapatan</h2>{transactions.length === 0 ? <p className="text-sm text-slate-500">Belum ada pembayaran diterima.</p> : <div className="space-y-4">{transactions.map((transaction) => <div key={transaction.id} className="flex justify-between gap-4 border-b border-slate-200 pb-3 text-sm"><span>{transaction.contract?.project.title || "Pembayaran milestone"}</span><strong>{formatIDR(transaction.amount)}</strong></div>)}</div>}</div>
         {/* Proposals Status Table */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Riwayat Penawaran / Proposal Anda</h2>
+          <h2 id="proposals" className="scroll-mt-28 text-xl font-bold text-slate-900">Riwayat Penawaran / Proposal Anda</h2>
 
           {proposals.length === 0 ? (
             <Card className="border border-slate-200/90 bg-white p-6 text-center text-xs text-slate-400">
@@ -260,7 +202,7 @@ export default async function TalentDashboardPage() {
           ) : (
             <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px] tracking-wider">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
                   <tr>
                     <th className="p-3.5 pl-5">Project</th>
                     <th className="p-3.5">Klien UMKM</th>
@@ -288,7 +230,7 @@ export default async function TalentDashboardPage() {
                               ? "default"
                               : "danger"
                           }
-                          className="text-[10px]"
+                          className="text-xs"
                         >
                           {prop.status}
                         </Badge>

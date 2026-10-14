@@ -114,7 +114,7 @@ export function ProjectProposalsList({
                         {talent.name}
                       </Link>
                       {prop.aiAssisted && (
-                        <Badge variant="outline" className="text-[10px] text-indigo-700 border-indigo-200 bg-indigo-50 flex items-center gap-1">
+                        <Badge variant="outline" className="text-xs text-indigo-700 border-indigo-200 bg-indigo-50 flex items-center gap-1">
                           <Sparkles className="h-2.5 w-2.5" /> AI Assisted
                         </Badge>
                       )}
@@ -129,7 +129,7 @@ export function ProjectProposalsList({
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Penawaran Biaya:</span>
+                  <span className="text-xs text-slate-400 uppercase font-semibold block">Penawaran Biaya:</span>
                   <span className="text-lg font-black text-blue-600">{formatIDR(prop.proposedBudget)}</span>
                   <span className="text-xs text-slate-500 block flex items-center sm:justify-end gap-1 mt-0.5">
                     <Clock className="h-3 w-3" /> Durasi: {prop.proposedDuration}
@@ -139,7 +139,7 @@ export function ProjectProposalsList({
 
               {/* Cover Letter */}
               <div>
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
                   Surat Penawaran / Cover Letter:
                 </span>
                 <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">
@@ -151,7 +151,7 @@ export function ProjectProposalsList({
               {profile?.skills && profile.skills.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {profile.skills.map((s, idx) => (
-                    <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px]">
+                    <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs">
                       {s.skill.name}
                     </span>
                   ))}

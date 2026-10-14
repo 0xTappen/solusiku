@@ -1,3 +1,4 @@
+import { MarketplaceFilters } from "@/components/marketplace-filters";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/utils";
@@ -59,7 +60,7 @@ export default async function ServicesPage({
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="text"
-                name="q"
+                id="directory-search" aria-label="Cari di direktori" name="q"
                 defaultValue={q || ""}
                 placeholder="Cari paket jasa (misal: Kasir POS, Desain Figma, MikroTik, Audit Keamanan)..."
                 className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -68,7 +69,7 @@ export default async function ServicesPage({
 
             <div className="md:col-span-3">
               <select
-                name="category"
+                id="directory-category" aria-label="Kategori IT" name="category"
                 defaultValue={category || ""}
                 className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
@@ -91,7 +92,7 @@ export default async function ServicesPage({
         </div>
 
         {/* Services Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <MarketplaceFilters mode="services" items={services.map(s => ({ price: s.startingPrice, rating: s.talentProfile.rating, skills: `${s.title} ${s.description} ${s.category}`, days: s.deliveryDays }))}>
           {services.map((srv) => {
             const talent = srv.talentProfile.user;
             const p = srv.talentProfile;
@@ -102,7 +103,7 @@ export default async function ServicesPage({
                   {srv.coverImage && (
                     <div className="h-48 w-full overflow-hidden bg-slate-100 relative">
                       <img src={srv.coverImage} alt={srv.title} className="h-full w-full object-cover hover:scale-105 transition-transform duration-300" />
-                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white backdrop-blur-xs text-[10px]">
+                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white backdrop-blur-xs text-xs">
                         {srv.category}
                       </Badge>
                     </div>
@@ -115,7 +116,7 @@ export default async function ServicesPage({
                         {talent.avatarUrl ? (
                           <img src={talent.avatarUrl} alt={talent.name} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="h-full w-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                          <div className="h-full w-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
                             {talent.name.charAt(0)}
                           </div>
                         )}
@@ -149,7 +150,7 @@ export default async function ServicesPage({
 
                 <div className="p-5 pt-0 border-t border-slate-100 flex items-center justify-between mt-4">
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-semibold">Harga Paket</span>
+                    <span className="text-xs text-slate-400 block font-semibold">Harga Paket</span>
                     <span className="text-base font-black text-blue-600">{formatIDR(srv.startingPrice)}</span>
                   </div>
 
@@ -162,7 +163,7 @@ export default async function ServicesPage({
               </Card>
             );
           })}
-        </div>
+        </MarketplaceFilters>
       </div>
     </div>
   );

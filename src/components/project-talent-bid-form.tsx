@@ -159,7 +159,7 @@ export function ProjectTalentBidForm({
                 onChange={(e) => setProposedBudget(Number(e.target.value))}
                 required
               />
-              <span className="text-[10px] text-slate-400 mt-1 block">
+              <span className="text-xs text-slate-400 mt-1 block">
                 {formatIDR(proposedBudget)}
               </span>
             </div>
@@ -188,7 +188,7 @@ export function ProjectTalentBidForm({
               placeholder="Ceritakan mengapa Anda talenta yang tepat, solusi teknis yang akan Anda bangun, dan jaminan kualitas pekerjaan Anda..."
               required
             />
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-xs text-slate-400 mt-1">
               Hindari membagikan kontak pribadi atau rekening langsung. Semua transaksi wajib melalui sistem escrow Solusiku.
             </p>
           </div>

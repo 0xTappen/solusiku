@@ -77,16 +77,17 @@ export function Navbar() {
   };
 
   const navLinks = [
-    { href: "/projects", label: "Cari Project", icon: Briefcase },
-    { href: "/talents", label: "Talenta IT", icon: Users },
-    { href: "/services", label: "Katalog Jasa", icon: Layers },
+    { href: "/projects", label: "Project", icon: Briefcase },
+    { href: "/talents", label: "Cari Talent", icon: Users },
+    { href: "/services", label: "Marketplace", icon: Layers },
+    { href: "/#tentang-kami", label: "Tentang Kami", icon: ShieldCheck },
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-all">
+    <header className="neu-navbar">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
               <span className="text-xl font-black tracking-wider text-white">S</span>
@@ -95,14 +96,14 @@ export function Navbar() {
               <span className="text-xl font-extrabold tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors">
                 Solusiku<span className="text-emerald-500">.</span>
               </span>
-              <span className="text-[10px] font-medium text-slate-500 tracking-wide uppercase">
+              <span className="text-xs font-medium text-slate-500 tracking-wide uppercase">
                 Marketplace IT UMKM
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 pl-4">
+          <nav className="hidden xl:flex items-center gap-1 pl-1">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname.startsWith(link.href);
@@ -125,7 +126,7 @@ export function Navbar() {
         </div>
 
         {/* Action Controls & User Account */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden xl:flex items-center gap-3">
           {/* AI Project Brief Generator Button */}
           <Link href="/projects/create">
             <Button
@@ -141,7 +142,7 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               {/* Messages Shortcut */}
               <Link href="/messages" title="Pesan Real-time">
-                <Button variant="ghost" size="icon" className="relative text-slate-600">
+                <Button aria-label="Buka pesan" variant="ghost" size="icon" className="relative text-slate-600">
                   <MessageSquare className="h-5 w-5" />
                 </Button>
               </Link>
@@ -159,7 +160,7 @@ export function Navbar() {
               {/* Profile Dropdown */}
               <div className="relative">
                 <button
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                  id="toggle-account-menu" aria-label="Menu akun" aria-expanded={dropdownOpen} onClick={() => setDropdownOpen(!dropdownOpen)}
                   className="flex items-center gap-2.5 rounded-full p-1.5 hover:bg-slate-100 transition-colors border border-slate-200"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white font-bold text-xs">
@@ -167,7 +168,7 @@ export function Navbar() {
                   </div>
                   <div className="hidden lg:flex flex-col text-left">
                     <span className="text-xs font-semibold text-slate-900 line-clamp-1">{user.name}</span>
-                    <span className="text-[10px] text-emerald-600 font-bold uppercase">{user.role}</span>
+                    <span className="text-xs text-emerald-600 font-bold uppercase">{user.role}</span>
                   </div>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
                 </button>
@@ -179,7 +180,7 @@ export function Navbar() {
                       <p className="text-xs text-slate-500">{user.email}</p>
                       <Badge
                         variant={user.role === "CLIENT" ? "default" : user.role === "TALENT" ? "secondary" : "dark"}
-                        className="mt-2 text-[10px]"
+                        className="mt-2 text-xs"
                       >
                         {user.role === "CLIENT" ? "UMKM / Klien" : user.role === "TALENT" ? "Talenta IT" : "Admin Solusiku"}
                       </Badge>
@@ -229,25 +230,25 @@ export function Navbar() {
 
                     {/* Quick Demo Switcher */}
                     <div className="pt-2 border-t border-slate-100 text-xs">
-                      <p className="px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      <p className="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">
                         Beralih Akun Uji Coba:
                       </p>
                       <div className="grid grid-cols-3 gap-1 px-2 py-1">
                         <button
                           onClick={() => switchDemoRole("kopi.nusantara@gmail.com")}
-                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 text-[10px] font-medium hover:bg-blue-100"
+                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium hover:bg-blue-100"
                         >
                           UMKM
                         </button>
                         <button
                           onClick={() => switchDemoRole("rizky.dev@gmail.com")}
-                          className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-[10px] font-medium hover:bg-emerald-100"
+                          className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100"
                         >
                           Talent
                         </button>
                         <button
                           onClick={() => switchDemoRole("admin@solusiku.id")}
-                          className="px-2 py-1 rounded bg-slate-100 text-slate-800 text-[10px] font-medium hover:bg-slate-200"
+                          className="px-2 py-1 rounded bg-slate-100 text-slate-800 text-xs font-medium hover:bg-slate-200"
                         >
                           Admin
                         </button>
@@ -270,8 +271,8 @@ export function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               {/* Quick Demo Switcher for Unauthenticated Users */}
-              <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 text-xs">
-                <span className="text-[11px] font-medium text-slate-500">Uji Akun:</span>
+              <div className="hidden min-[1600px]:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 text-xs">
+                <span className="text-xs font-medium text-slate-500">Uji Akun:</span>
                 <button
                   onClick={() => switchDemoRole("kopi.nusantara@gmail.com")}
                   className="px-2 py-0.5 rounded bg-white text-blue-700 font-semibold shadow-xs hover:bg-blue-50"
@@ -298,14 +299,14 @@ export function Navbar() {
                 </Button>
               </Link>
               <Link href="/register">
-                <Button size="sm">Daftar Sekarang</Button>
+                <Button size="sm">Daftar</Button>
               </Link>
             </div>
           )}
         </div>
 
         {/* Mobile menu button */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex xl:hidden items-center gap-2">
           <Link href="/projects/create">
             <Button size="sm" className="h-8 px-2.5 text-xs bg-blue-600">
               <Sparkles className="h-3 w-3 mr-1 text-amber-300" />
@@ -313,7 +314,7 @@ export function Navbar() {
             </Button>
           </Link>
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            id="toggle-mobile-navigation" aria-label="Buka atau tutup navigasi" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
           >
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -323,7 +324,7 @@ export function Navbar() {
 
       {/* Mobile menu dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 bg-white p-4 space-y-3">
+        <div className="xl:hidden border-b border-slate-200 bg-white p-4 space-y-3">
           <div className="space-y-1">
             {navLinks.map((link) => (
               <Link

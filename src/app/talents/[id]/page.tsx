@@ -79,7 +79,7 @@ export default async function TalentDetailPage({
         {/* Profile Header Banner */}
         <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+            <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-6">
               <div className="h-24 w-24 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 shrink-0 shadow-sm">
                 {talent.avatarUrl ? (
                   <img src={talent.avatarUrl} alt={talent.name} className="h-full w-full object-cover" />
@@ -91,12 +91,12 @@ export default async function TalentDetailPage({
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                     {talent.name}
                   </h1>
                   {talent.isVerified && (
-                    <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 text-[10px] flex items-center gap-1">
+                    <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 text-xs flex items-center gap-1">
                       <CheckCircle2 className="h-3 w-3" /> Terverifikasi
                     </Badge>
                   )}
@@ -127,8 +127,8 @@ export default async function TalentDetailPage({
             {/* Hourly Rate & Quick Action */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 shrink-0 text-left lg:text-right space-y-3">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Tarif Jasa</span>
-                <span className="text-2xl font-black text-slate-900">{formatIDR(p.hourlyRate)}/jam</span>
+                <span className="text-xs text-slate-400 uppercase font-semibold block">Tarif Jasa</span>
+                <span className="text-xl font-semibold text-slate-900">{formatIDR(p.hourlyRate)}/jam</span>
               </div>
 
               {currentUser?.id !== talent.id && (
@@ -190,7 +190,7 @@ export default async function TalentDetailPage({
                         {port.tags && (
                           <div className="flex flex-wrap gap-1 pt-1">
                             {port.tags.split(",").map((t, idx) => (
-                              <span key={idx} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                              <span key={idx} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs">
                                 {t.trim()}
                               </span>
                             ))}
@@ -211,7 +211,7 @@ export default async function TalentDetailPage({
                   {p.services.map((srv) => (
                     <Card key={srv.id} className="border border-slate-200/90 bg-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="space-y-1">
-                        <Badge variant="outline" className="text-[10px]">{srv.category}</Badge>
+                        <Badge variant="outline" className="text-xs">{srv.category}</Badge>
                         <h4 className="font-bold text-slate-900 text-base">{srv.title}</h4>
                         <p className="text-xs text-slate-500 line-clamp-2">{srv.description}</p>
                         <div className="flex items-center gap-3 text-xs text-slate-400 pt-1">
@@ -254,7 +254,7 @@ export default async function TalentDetailPage({
                           </div>
                           <div>
                             <span className="font-bold text-xs text-slate-900">{rev.author.name}</span>
-                            <span className="text-[10px] text-slate-400 block">{rev.author.city || "Indonesia"}</span>
+                            <span className="text-xs text-slate-400 block">{rev.author.city || "Indonesia"}</span>
                           </div>
                         </div>
 
@@ -267,7 +267,7 @@ export default async function TalentDetailPage({
                       <p className="text-xs text-slate-600 italic leading-relaxed">
                         &ldquo;{rev.comment}&rdquo;
                       </p>
-                      <span className="text-[10px] text-slate-400 block">{formatDate(rev.createdAt)}</span>
+                      <span className="text-xs text-slate-400 block">{formatDate(rev.createdAt)}</span>
                     </Card>
                   ))}
                 </div>
@@ -301,7 +301,7 @@ export default async function TalentDetailPage({
                 </h4>
 
                 {p.portfolioUrl && (
-                  <a href={p.portfolioUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700">
+                  <a href={p.portfolioUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700">
                     <span className="flex items-center gap-2"><Globe className="h-4 w-4 text-blue-600" /> Website Pribadi</span>
                     <ExternalLink className="h-3 w-3 text-slate-400" />
                   </a>

@@ -67,7 +67,7 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
     <>
       <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px] tracking-wider">
+          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
             <tr>
               <th className="p-3.5 pl-5">Project / Kontrak</th>
               <th className="p-3.5">Pelapor (Inisiator)</th>
@@ -85,20 +85,20 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
                 </td>
                 <td className="p-3.5">
                   <span className="font-semibold text-slate-800">{d.initiator.name}</span>
-                  <span className="text-[10px] text-slate-400 block">{d.initiator.role}</span>
+                  <span className="text-xs text-slate-400 block">{d.initiator.role}</span>
                 </td>
                 <td className="p-3.5">
                   <span className="font-semibold text-slate-800">{d.respondent.name}</span>
-                  <span className="text-[10px] text-slate-400 block">{d.respondent.role}</span>
+                  <span className="text-xs text-slate-400 block">{d.respondent.role}</span>
                 </td>
                 <td className="p-3.5 text-slate-600 max-w-xs truncate">
                   <span className="font-medium text-slate-900 block">{d.reason}</span>
-                  <span className="text-[11px] text-slate-400">{d.description}</span>
+                  <span className="text-xs text-slate-400">{d.description}</span>
                 </td>
                 <td className="p-3.5">
                   <Badge
                     variant={d.status === "OPEN" ? "danger" : "secondary"}
-                    className="text-[10px]"
+                    className="text-xs"
                   >
                     {d.status}
                   </Badge>
@@ -111,12 +111,12 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
                         setSelectedDispute(d);
                         setResolutionNotes("");
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] h-8 font-semibold"
+                      className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 font-semibold"
                     >
                       Mediasi & Selesaikan
                     </Button>
                   ) : (
-                    <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                    <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
                     </span>
                   )}

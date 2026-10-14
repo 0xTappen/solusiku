@@ -92,7 +92,7 @@ export default function RegisterPage() {
               <Briefcase className="h-5 w-5" />
             </div>
             <h4 className="font-bold text-slate-900 text-xs">Saya UMKM (Klien)</h4>
-            <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+            <p className="text-xs text-slate-500 mt-0.5 leading-tight">
               Ingin membuat project & mencari talenta IT terpercaya.
             </p>
           </button>
@@ -110,7 +110,7 @@ export default function RegisterPage() {
               <Code2 className="h-5 w-5" />
             </div>
             <h4 className="font-bold text-slate-900 text-xs">Saya Talenta IT</h4>
-            <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+            <p className="text-xs text-slate-500 mt-0.5 leading-tight">
               Ingin menawarkan jasa, bidding project, dan bekerja.
             </p>
           </button>
@@ -177,7 +177,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-500 leading-relaxed">
+              <div className="text-xs text-slate-500 leading-relaxed">
                 Dengan mendaftar, Anda menyetujui Ketentuan Layanan Escrow Rekber dan Kebijakan Privasi Solusiku.
               </div>
 

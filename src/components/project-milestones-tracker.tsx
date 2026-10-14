@@ -1,4 +1,6 @@
 "use client";
+import { NeuModal } from "@/components/ui/neu";
+
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -373,16 +375,7 @@ export function ProjectMilestonesTracker({
       </div>
 
       {/* MODAL 1: TALENT SUBMIT DELIVERABLE */}
-      {submitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-100">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h4 className="font-bold text-slate-900 text-base">Serahkan Hasil Milestone</h4>
-              <button onClick={() => setSubmitModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+      <NeuModal open={submitModalOpen} onClose={() => setSubmitModalOpen(false)} title="Serahkan Hasil Milestone">
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-800 block mb-1">
@@ -422,21 +415,10 @@ export function ProjectMilestonesTracker({
                 {loadingMilestoneId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Kirim ke Klien"}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+      </NeuModal>
 
       {/* MODAL 2: CLIENT REQUEST REVISION */}
-      {revisionModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-100">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h4 className="font-bold text-slate-900 text-base text-rose-600">Minta Revisi Milestone</h4>
-              <button onClick={() => setRevisionModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+      <NeuModal open={revisionModalOpen} onClose={() => setRevisionModalOpen(false)} title="Minta Revisi Milestone">
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-800 block mb-1">
@@ -465,9 +447,7 @@ export function ProjectMilestonesTracker({
                 {loadingMilestoneId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Kirim Permintaan Revisi"}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+      </NeuModal>
     </div>
   );
 }

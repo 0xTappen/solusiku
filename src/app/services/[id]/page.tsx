@@ -112,7 +112,7 @@ export default async function ServiceDetailPage({
 
           {/* Right Pricing Card */}
           <div className="lg:col-span-4 space-y-6">
-            <Card className="border border-slate-200/90 bg-white sticky top-24 shadow-md">
+            <Card className="border border-slate-200/90 bg-white lg:sticky lg:top-28 shadow-md">
               <CardContent className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
@@ -160,8 +160,8 @@ export default async function ServiceDetailPage({
                       <Link href={`/talents/${talent.id}`} className="font-bold text-xs text-slate-900 hover:text-blue-600">
                         {talent.name}
                       </Link>
-                      <p className="text-[11px] text-blue-600 font-medium">{p.title}</p>
-                      <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-blue-600 font-medium">{p.title}</p>
+                      <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
                         <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                         <span className="font-bold">{p.rating.toFixed(1)}</span>
                         <span>({p.reviewCount} ulasan)</span>
@@ -187,7 +187,7 @@ export default async function ServiceDetailPage({
                   </Link>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
                   <ShieldCheck className="h-4 w-4 shrink-0" />
                   <span>Garansi uang aman di escrow hingga hasil pekerjaan disetujui.</span>
                 </div>

@@ -1,3 +1,4 @@
+import { NeuStatCard } from "@/components/ui/neu";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -83,7 +84,7 @@ export default async function ClientDashboardPage() {
           <div>
             <Badge variant="default" className="mb-2">Dashboard Klien UMKM</Badge>
             <h1 className="text-3xl font-black tracking-tight text-slate-900">
-              Halo, {user.name} 👋
+              Halo, {user.name}
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               Pantau perkembangan project, review penawaran talenta, dan kelola pembayaran escrow Anda.
@@ -99,64 +100,11 @@ export default async function ClientDashboardPage() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Project Aktif</span>
-                <div className="p-2 rounded-xl bg-blue-100 text-blue-700">
-                  <Briefcase className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{activeProjects.length}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Sedang dalam pengerjaan</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Proposal Menunggu</span>
-                <div className="p-2 rounded-xl bg-indigo-100 text-indigo-700">
-                  <FileText className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{pendingProposalsCount}</p>
-              <span className="text-[11px] text-indigo-600 font-semibold mt-0.5 block">Perlu direview</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Total Transaksi</span>
-                <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
-                  <DollarSign className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-emerald-600 mt-2">{formatIDR(totalSpent)}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Terlindungi rekber escrow</span>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-slate-200/90 bg-white">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Project Selesai</span>
-                <div className="p-2 rounded-xl bg-amber-100 text-amber-700">
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{completedProjects.length}</p>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Sukses terimplementasi</span>
-            </CardContent>
-          </Card>
-        </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"><NeuStatCard label="Project Aktif" value={activeProjects.length} description="Sedang dalam pengerjaan" /><NeuStatCard label="Proposal Menunggu" value={pendingProposalsCount} description="Menunggu review Anda" /><NeuStatCard label="Total Transaksi" value={formatIDR(totalSpent)} description="Ringkasan pembayaran project" /><NeuStatCard label="Project Selesai" value={completedProjects.length} description="Kolaborasi terselesaikan" /></div>
         {/* Active Projects Table */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900">Project UMKM Anda</h2>
+            <h2 id="projects" className="scroll-mt-28 text-xl font-bold text-slate-900">Project UMKM Anda</h2>
             <Link href="/projects/create" className="text-xs text-blue-600 font-semibold hover:underline">
               + Pasang Project
             </Link>
@@ -185,12 +133,12 @@ export default async function ClientDashboardPage() {
                         <div className="flex items-center gap-2">
                           <Badge
                             variant={proj.status === "OPEN" ? "secondary" : proj.status === "IN_PROGRESS" ? "default" : "accent"}
-                            className="text-[10px]"
+                            className="text-xs"
                           >
                             {proj.status === "OPEN" ? "Menerima Bidding" : proj.status === "IN_PROGRESS" ? "Sedang Dikerjakan" : "Selesai"}
                           </Badge>
-                          <Badge variant="outline" className="text-[10px]">{proj.category}</Badge>
-                          <span className="text-[11px] text-slate-400">{formatDate(proj.createdAt)}</span>
+                          <Badge variant="outline" className="text-xs">{proj.category}</Badge>
+                          <span className="text-xs text-slate-400">{formatDate(proj.createdAt)}</span>
                         </div>
 
                         <h3 className="font-bold text-slate-900 text-base">
@@ -217,7 +165,7 @@ export default async function ClientDashboardPage() {
                         {proj.status === "OPEN" && (
                           <div className="text-right">
                             <span className="text-xs font-bold text-blue-600 block">{proj._count.proposals} Proposal</span>
-                            <span className="text-[11px] text-slate-400">Siap Ditinjau</span>
+                            <span className="text-xs text-slate-400">Siap Ditinjau</span>
                           </div>
                         )}
 
@@ -237,7 +185,7 @@ export default async function ClientDashboardPage() {
 
         {/* Transaction & Escrow History Table */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Riwayat Pembayaran & Escrow</h2>
+          <h2 id="payments" className="scroll-mt-28 text-xl font-bold text-slate-900">Riwayat Pembayaran & Escrow</h2>
 
           {transactions.length === 0 ? (
             <Card className="border border-slate-200/90 bg-white p-6 text-center text-xs text-slate-400">
@@ -246,7 +194,7 @@ export default async function ClientDashboardPage() {
           ) : (
             <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px] tracking-wider">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
                   <tr>
                     <th className="p-3.5 pl-5">Nomor Invoice</th>
                     <th className="p-3.5">Project / Milestone</th>
@@ -268,7 +216,7 @@ export default async function ClientDashboardPage() {
                       <td className="p-3.5">
                         <Badge
                           variant={tx.status === "SUCCESS" ? "secondary" : "outline"}
-                          className="text-[10px]"
+                          className="text-xs"
                         >
                           {tx.status}
                         </Badge>
