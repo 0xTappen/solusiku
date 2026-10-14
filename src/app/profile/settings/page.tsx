@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-provider";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { ProfileSettingsForm } from "@/components/profile-settings-form";
@@ -21,6 +22,7 @@ export default async function ProfileSettingsPage() {
           </p>
         </div>
 
+        <section className="neu-card p-6" aria-labelledby="appearance-title"><h2 id="appearance-title" className="text-lg font-semibold mb-2">Preferensi tampilan</h2><p className="text-sm text-slate-500 mb-4">Pilih tema terang, gelap, atau ikuti pengaturan perangkat. Preferensi disimpan pada browser ini.</p><ThemeToggle id="settings-theme" /></section>
         <ProfileSettingsForm user={user} />
       </div>
     </div>

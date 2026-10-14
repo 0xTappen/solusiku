@@ -19,6 +19,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Button } from "./ui/button";
+import { ThemeToggle } from "./theme-provider";
+import { CommandPalette } from "./command-palette";
 import { Badge } from "./ui/badge";
 
 interface AuthUser {
@@ -125,6 +127,7 @@ export function Navbar() {
           </nav>
         </div>
 
+        <div className="ml-auto flex items-center gap-2"><CommandPalette /><ThemeToggle compact /></div>
         {/* Action Controls & User Account */}
         <div className="hidden xl:flex items-center gap-3">
           {/* AI Project Brief Generator Button */}
