@@ -83,14 +83,14 @@ function SimulatorContent() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-sm text-slate-500 font-medium">Menghubungkan ke Hosted Payment Gateway...</p>
+        <p className="text-sm text-slate-500 font-medium">Memuat data pembayaran...</p>
       </div>
     );
   }
 
   if (error || !paymentData) {
     return (
-      <div className="mx-auto max-w-md my-16 p-8 rounded-3xl bg-white border border-slate-200 text-center space-y-4">
+      <div className="mx-auto max-w-md my-16 p-8 rounded-xl bg-white border border-slate-200 text-center space-y-4">
         <AlertCircle className="h-12 w-12 text-rose-500 mx-auto" />
         <h3 className="text-lg font-bold text-slate-900">Pembayaran Tidak Ditemukan</h3>
         <p className="text-xs text-slate-500">{error || "Data order tidak valid"}</p>
@@ -107,11 +107,11 @@ function SimulatorContent() {
 
   return (
     <div className="min-h-screen bg-slate-100/70 py-12">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Gateway Header */}
         <div className="flex flex-wrap gap-4 items-center justify-between pb-6 mb-6 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-lg">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white font-semibold text-lg">
               S
             </div>
             <div>
@@ -135,7 +135,7 @@ function SimulatorContent() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Left Column: Payment Method Selection */}
-          <div className="md:col-span-7 space-y-4">
+          <div className="md:col-span-7 payment-method-panel space-y-4">
             <Card className="border border-slate-200 bg-white">
               <CardContent className="p-6 space-y-4">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -229,10 +229,10 @@ function SimulatorContent() {
                   {selectedMethod === "VIRTUAL_ACCOUNT" && (
                     <div className="space-y-1.5 py-2">
                       <span className="text-xs text-slate-400 uppercase font-semibold">Nomor Virtual Account BCA:</span>
-                      <p className="text-xl font-mono font-black text-slate-900 tracking-wider">
+                      <p className="text-xl font-mono font-semibold text-slate-900 tracking-wider">
                         8802 0812 9982 7710
                       </p>
-                      <p className="text-xs text-slate-500">Nama Rekening: SOLUSIKU ESCROW ID</p>
+                      <p className="text-xs text-slate-500">Nama Rekening: SOLUSIKU SIMULATOR</p>
                     </div>
                   )}
 
@@ -247,7 +247,7 @@ function SimulatorContent() {
                 <Button
                   onClick={handleSimulatePayment}
                   disabled={processing}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12 shadow-lg shadow-emerald-500/20 text-sm flex items-center justify-center gap-2"
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12 shadow-sm text-sm flex items-center justify-center gap-2"
                 >
                   {processing ? (
                     <>
@@ -266,13 +266,13 @@ function SimulatorContent() {
           </div>
 
           {/* Right Column: Order Summary & Escrow Protection */}
-          <div className="md:col-span-5 space-y-4">
+          <div className="md:col-span-5 payment-summary-panel space-y-4">
             <Card className="border border-slate-200 bg-white">
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Receipt className="h-4 w-4 text-blue-600" />
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
-                    Rincian Tagihan Escrow
+                    Rincian Tagihan Milestone
                   </h4>
                 </div>
 
@@ -309,8 +309,8 @@ function SimulatorContent() {
                   </div>
 
                   <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-2 justify-between items-center text-sm">
-                    <span className="font-black text-slate-900">Total Pembayaran:</span>
-                    <span className="text-lg font-black text-blue-600">{formatIDR(paymentData.amount)}</span>
+                    <span className="font-semibold text-slate-900">Total Pembayaran:</span>
+                    <span className="text-lg font-semibold text-blue-600">{formatIDR(paymentData.amount)}</span>
                   </div>
                 </div>
 

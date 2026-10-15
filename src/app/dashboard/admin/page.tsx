@@ -77,17 +77,17 @@ export default async function AdminDashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10">
+    <div className="min-h-screen bg-slate-50 py-10 admin-workspace">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Badge variant="dark" className="mb-2">Admin Control Panel</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Pusat Manajemen Solusiku
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Pengawasan platform: moderasi pengguna, transparansi escrow keuangan, dan mediasi sengketa.
+              Pengawasan platform: moderasi pengguna, transparansi keuangan platform, dan mediasi sengketa.
             </p>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default async function AdminDashboardPage() {
                   <TrendingUp className="h-4 w-4" />
                 </div>
               </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{formatIDR(totalGMV)}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-2">{formatIDR(totalGMV)}</p>
               <span className="text-xs text-slate-400 mt-0.5 block">Total volume transaksi project</span>
             </CardContent>
           </Card>
@@ -115,7 +115,7 @@ export default async function AdminDashboardPage() {
                   <DollarSign className="h-4 w-4" />
                 </div>
               </div>
-              <p className="text-2xl font-black text-emerald-600 mt-2">{formatIDR(platformFees)}</p>
+              <p className="text-2xl font-semibold text-emerald-600 mt-2">{formatIDR(platformFees)}</p>
               <span className="text-xs text-slate-400 mt-0.5 block">Komisi platform 8% terkumpul</span>
             </CardContent>
           </Card>
@@ -128,7 +128,7 @@ export default async function AdminDashboardPage() {
                   <Users className="h-4 w-4" />
                 </div>
               </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">{totalUsers}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-2">{totalUsers}</p>
               <span className="text-xs text-slate-400 mt-0.5 block">UMKM dan Talenta IT terdaftar</span>
             </CardContent>
           </Card>
@@ -141,7 +141,7 @@ export default async function AdminDashboardPage() {
                   <Scale className="h-4 w-4" />
                 </div>
               </div>
-              <p className="text-2xl font-black text-rose-600 mt-2">{openDisputes}</p>
+              <p className="text-2xl font-semibold text-rose-600 mt-2">{openDisputes}</p>
               <span className="text-xs text-slate-400 mt-0.5 block">Perlu mediasi admin</span>
             </CardContent>
           </Card>

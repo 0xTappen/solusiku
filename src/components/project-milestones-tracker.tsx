@@ -1,5 +1,5 @@
 "use client";
-import { NeuModal } from "@/components/ui/neu";
+import { Modal } from "@/components/ui/primitives";
 
 
 import React, { useState } from "react";
@@ -75,7 +75,7 @@ export function ProjectMilestonesTracker({
   const approvedCount = contract.milestones.filter((m) => m.status === "APPROVED").length;
   const progressPercent = Math.round((approvedCount / contract.milestones.length) * 100);
 
-  // 1. Client initiates escrow payment
+  // 1. Client initiates milestone payment
   const handlePayMilestone = async (milestoneId: string) => {
     setLoadingMilestoneId(milestoneId);
     setActionError("");
@@ -218,7 +218,7 @@ export function ProjectMilestonesTracker({
         </div>
         <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-500"
+            className="h-full bg-blue-600 rounded-full transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -259,7 +259,7 @@ export function ProjectMilestonesTracker({
                   </div>
 
                   <div className="text-left sm:text-right shrink-0">
-                    <span className="text-base font-black text-slate-900 block">
+                    <span className="text-base font-semibold text-slate-900 block">
                       {formatIDR(m.amount)}
                     </span>
                     <div className="mt-1">{getMilestoneStatusBadge(m.status)}</div>
@@ -335,7 +335,7 @@ export function ProjectMilestonesTracker({
                             onClick={() => handleApproveMilestone(m.id)}
                             disabled={isLoading}
                             size="sm"
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-emerald-500/20"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
                           >
                             {isLoading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -375,7 +375,7 @@ export function ProjectMilestonesTracker({
       </div>
 
       {/* MODAL 1: TALENT SUBMIT DELIVERABLE */}
-      <NeuModal open={submitModalOpen} onClose={() => setSubmitModalOpen(false)} title="Serahkan Hasil Milestone">
+      <Modal open={submitModalOpen} onClose={() => setSubmitModalOpen(false)} title="Serahkan Hasil Milestone">
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-800 block mb-1">
@@ -415,10 +415,10 @@ export function ProjectMilestonesTracker({
                 {loadingMilestoneId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Kirim ke Klien"}
               </Button>
             </div>
-      </NeuModal>
+      </Modal>
 
       {/* MODAL 2: CLIENT REQUEST REVISION */}
-      <NeuModal open={revisionModalOpen} onClose={() => setRevisionModalOpen(false)} title="Minta Revisi Milestone">
+      <Modal open={revisionModalOpen} onClose={() => setRevisionModalOpen(false)} title="Minta Revisi Milestone">
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-800 block mb-1">
@@ -447,7 +447,7 @@ export function ProjectMilestonesTracker({
                 {loadingMilestoneId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Kirim Permintaan Revisi"}
               </Button>
             </div>
-      </NeuModal>
+      </Modal>
     </div>
   );
 }

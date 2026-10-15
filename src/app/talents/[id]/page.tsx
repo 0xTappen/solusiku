@@ -77,14 +77,14 @@ export default async function TalentDetailPage({
         </div>
 
         {/* Profile Header Banner */}
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-6">
               <div className="h-24 w-24 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 shrink-0 shadow-sm">
                 {talent.avatarUrl ? (
                   <img src={talent.avatarUrl} alt={talent.name} className="h-full w-full object-cover" />
                 ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-blue-600 text-white font-black text-3xl">
+                  <div className="h-full w-full flex items-center justify-center bg-blue-600 text-white font-semibold text-3xl">
                     {talent.name.charAt(0)}
                   </div>
                 )}
@@ -92,7 +92,7 @@ export default async function TalentDetailPage({
 
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                     {talent.name}
                   </h1>
                   {talent.isVerified && (
@@ -124,30 +124,7 @@ export default async function TalentDetailPage({
               </div>
             </div>
 
-            {/* Hourly Rate & Quick Action */}
-            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 shrink-0 text-left lg:text-right space-y-3">
-              <div>
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Tarif Jasa</span>
-                <span className="text-xl font-semibold text-slate-900">{formatIDR(p.hourlyRate)}/jam</span>
-              </div>
 
-              {currentUser?.id !== talent.id && (
-                <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
-                  <Link href={`/messages?recipientId=${talent.id}`}>
-                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 h-10">
-                      <MessageSquare className="h-4 w-4" />
-                      <span>Hubungi & Diskusikan Project</span>
-                    </Button>
-                  </Link>
-
-                  <Link href="/projects/create">
-                    <Button variant="outline" className="w-full text-xs font-semibold h-10">
-                      Buat Tawaran Project Khusus
-                    </Button>
-                  </Link>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -178,7 +155,7 @@ export default async function TalentDetailPage({
                 <h3 className="text-xl font-bold text-slate-900">Portofolio & Hasil Karya</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {p.portfolios.map((port) => (
-                    <Card key={port.id} className="overflow-hidden border border-slate-200/90 bg-white hover:shadow-md transition-all">
+                    <Card key={port.id} className="overflow-hidden border border-slate-200/90 bg-white hover:shadow-sm transition-all">
                       {port.imageUrl && (
                         <div className="h-40 w-full overflow-hidden bg-slate-100">
                           <img src={port.imageUrl} alt={port.title} className="h-full w-full object-cover" />
@@ -221,7 +198,7 @@ export default async function TalentDetailPage({
                       </div>
 
                       <div className="shrink-0 text-left sm:text-right space-y-2 w-full sm:w-auto">
-                        <span className="text-lg font-black text-blue-600 block">{formatIDR(srv.startingPrice)}</span>
+                        <span className="text-lg font-semibold text-blue-600 block">{formatIDR(srv.startingPrice)}</span>
                         <Link href={`/services/${srv.id}`}>
                           <Button size="sm" className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white text-xs">
                             Pesan Paket
@@ -276,7 +253,30 @@ export default async function TalentDetailPage({
           </div>
 
           {/* Sidebar */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 space-y-6 profile-hiring">            {/* Hourly Rate & Quick Action */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 shrink-0 text-left lg:text-right space-y-3">
+              <div>
+                <span className="text-xs text-slate-400 uppercase font-semibold block">Tarif Jasa</span>
+                <span className="text-xl font-semibold text-slate-900">{formatIDR(p.hourlyRate)}/jam</span>
+              </div>
+
+              {currentUser?.id !== talent.id && (
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
+                  <Link href={`/messages?recipientId=${talent.id}`}>
+                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 h-10">
+                      <MessageSquare className="h-4 w-4" />
+                      <span>Message Talent</span>
+                    </Button>
+                  </Link>
+
+                  <Link href="/projects/create">
+                    <Button variant="outline" className="w-full text-xs font-semibold h-10">
+                      Invite to Project
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
             {/* Skills Card */}
             <Card className="border border-slate-200/90 bg-white">
               <CardContent className="p-6 space-y-4">

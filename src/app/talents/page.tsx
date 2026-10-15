@@ -1,3 +1,4 @@
+import { SaveTalent } from "@/components/save-talent";
 import { MarketplaceFilters } from "@/components/marketplace-filters";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -57,7 +58,7 @@ export default async function TalentsDirectoryPage({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <Badge variant="secondary" className="mb-2">Talenta Digital Terverifikasi</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Direktori Talenta IT Solusiku
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -109,7 +110,7 @@ export default async function TalentsDirectoryPage({
           {talents.map((t) => {
             const p = t.talentProfile;
             return (
-              <Card key={t.id} className="border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-lg transition-all flex flex-col justify-between">
+              <Card key={t.id} className="border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-sm transition-all flex flex-col justify-between">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex items-start gap-3.5">
                     <div className="h-14 w-14 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
@@ -169,7 +170,7 @@ export default async function TalentsDirectoryPage({
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="text-xs text-slate-400 block font-semibold">Tarif Per Jam:</span>
-                      <span className="text-sm font-extrabold text-slate-900">{formatIDR(p?.hourlyRate || 100000)}/jam</span>
+                      <span className="text-sm font-semibold text-slate-900">{formatIDR(p?.hourlyRate || 100000)}/jam</span><SaveTalent id={t.id} />
                     </div>
 
                     <Link href={`/talents/${t.id}`}>

@@ -284,7 +284,7 @@ export function ProfileSettingsForm({ user }: { user: any }) {
         <Button
           type="submit"
           disabled={saving}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-8 shadow-md shadow-blue-500/20 flex items-center gap-2"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-8 shadow-sm flex items-center gap-2"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           <span>Simpan Perubahan Profil</span>

@@ -48,7 +48,7 @@ export function HomeAIBriefTester() {
   };
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-blue-500/5 relative overflow-hidden text-left">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm relative overflow-hidden text-left">
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
@@ -59,7 +59,7 @@ export function HomeAIBriefTester() {
             <p className="text-xs text-slate-500">Susun kebutuhan digital secara terstruktur</p>
           </div>
         </div>
-        <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="flex h-2 w-2 rounded-full bg-emerald-600" />
       </div>
 
       {!result ? (

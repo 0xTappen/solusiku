@@ -72,12 +72,12 @@ export default async function ServiceDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Main Column */}
           <div className="lg:col-span-8 space-y-8">
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm space-y-6">
               <div className="space-y-3">
                 <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
                   {service.category}
                 </Badge>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                   {service.title}
                 </h1>
               </div>
@@ -112,17 +112,17 @@ export default async function ServiceDetailPage({
 
           {/* Right Pricing Card */}
           <div className="lg:col-span-4 space-y-6">
-            <Card className="border border-slate-200/90 bg-white lg:sticky lg:top-28 shadow-md">
+            <Card className="border border-slate-200/90 bg-white lg:sticky lg:top-28 shadow-sm">
               <CardContent className="p-6 sm:p-8 space-y-6">
                 <div>
                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                     Harga Paket Jasa
                   </span>
-                  <p className="text-3xl font-black text-blue-600 mt-1">
+                  <p className="text-3xl font-semibold text-blue-600 mt-1">
                     {formatIDR(service.startingPrice)}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Sudah termasuk perlindungan rekening bersama escrow Solusiku.
+                    Sudah termasuk perlindungan rekening bersama pembayaran bertahap Solusiku.
                   </p>
                 </div>
 
@@ -173,7 +173,7 @@ export default async function ServiceDetailPage({
                 {/* CTA Buttons */}
                 <div className="space-y-2">
                   <Link href={`/projects/create`} className="block w-full">
-                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 flex items-center justify-center gap-2 shadow-md shadow-blue-500/20">
+                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 flex items-center justify-center gap-2 shadow-sm">
                       <span>Pesan Jasa (Buka Project)</span>
                       <ArrowRight className="h-4 w-4" />
                     </Button>
@@ -189,7 +189,7 @@ export default async function ServiceDetailPage({
 
                 <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
                   <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>Garansi uang aman di escrow hingga hasil pekerjaan disetujui.</span>
+                  <span>Garansi uang aman di sistem pembayaran hingga hasil pekerjaan disetujui.</span>
                 </div>
               </CardContent>
             </Card>

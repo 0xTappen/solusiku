@@ -64,7 +64,7 @@ export default async function ProjectsDirectoryPage({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <Badge variant="default" className="mb-2">Lowongan Kerja IT</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Jelajahi Project UMKM
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -120,7 +120,7 @@ export default async function ProjectsDirectoryPage({
 
         {/* Projects List */}
         {projects.length === 0 ? (
-          <div className="p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3">
+          <div className="p-12 rounded-xl bg-white border border-slate-200 text-center space-y-3">
             <Briefcase className="h-10 w-10 text-slate-300 mx-auto" />
             <h3 className="font-bold text-slate-900 text-base">Tidak Ada Project Ditemukan</h3>
             <p className="text-xs text-slate-500">Coba ubah kata kunci pencarian atau bersihkan filter.</p>
@@ -133,7 +133,7 @@ export default async function ProjectsDirectoryPage({
         ) : (
           <div className="space-y-4">
             {projects.map((proj) => (
-              <Card key={proj.id} className="border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-md transition-all">
+              <Card key={proj.id} className="border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-sm transition-all">
                 <CardContent className="p-6">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-2.5">
@@ -178,7 +178,7 @@ export default async function ProjectsDirectoryPage({
                     <div className="pt-4 lg:pt-0 lg:pl-6 lg:border-l border-slate-100 shrink-0 text-left lg:text-right space-y-2">
                       <div>
                         <span className="text-xs text-slate-400 block font-semibold uppercase">Estimasi Budget</span>
-                        <span className="text-lg font-black text-slate-900 block">
+                        <span className="text-lg font-semibold text-slate-900 block">
                           {formatIDR(proj.budgetMin)} - {formatIDR(proj.budgetMax)}
                         </span>
                       </div>

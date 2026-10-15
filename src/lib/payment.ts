@@ -218,7 +218,7 @@ export async function processPaymentSuccess(
       data: {
         userId: client.id,
         title: "Pembayaran Berhasil Diverifikasi",
-        message: `Pembayaran milestone "${milestone.title}" sejumlah Rp ${payment.amount.toLocaleString("id-ID")} telah diamankan di sistem escrow Solusiku.`,
+        message: `Pembayaran milestone "${milestone.title}" sejumlah Rp ${payment.amount.toLocaleString("id-ID")} telah diamankan di sistem pembayaran bertahap Solusiku.`,
         type: "PAYMENT_SUCCESS",
         link: `/projects/${milestone.projectId}`,
       },

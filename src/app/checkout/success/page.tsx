@@ -34,14 +34,14 @@ function SuccessContent() {
   return (
     <div className="min-h-screen bg-slate-50 py-16 flex items-center justify-center">
       <div className="mx-auto max-w-lg w-full px-4">
-        <Card className="border border-slate-200/90 shadow-xl bg-white text-center overflow-hidden">
-          <div className="bg-gradient-to-br from-emerald-600 to-teal-700 p-8 text-white">
-            <div className="h-16 w-16 mx-auto rounded-full bg-white text-emerald-600 flex items-center justify-center mb-4 shadow-lg animate-bounce">
+        <Card className="border border-slate-200/90 shadow-sm bg-white text-center overflow-hidden">
+          <div className="bg-blue-600 p-8 text-white">
+            <div className="h-16 w-16 mx-auto rounded-full bg-white text-emerald-600 flex items-center justify-center mb-4 shadow-sm animate-bounce">
               <CheckCircle2 className="h-10 w-10" />
             </div>
-            <h1 className="text-2xl font-black tracking-tight">Pembayaran Berhasil!</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Pembayaran Berhasil!</h1>
             <p className="text-xs text-emerald-100 mt-1">
-              Dana Anda telah diamankan di rekening escrow Solusiku.
+              Dana Anda telah diamankan di sistem pembayaran bertahap Solusiku.
             </p>
           </div>
 
@@ -76,7 +76,7 @@ function SuccessContent() {
                 </div>
                 <div className="flex justify-between text-slate-500 border-t border-slate-100 pt-2 text-sm">
                   <span className="font-bold text-slate-900">Total Terverifikasi:</span>
-                  <span className="font-black text-blue-600">{formatIDR(paymentData.amount)}</span>
+                  <span className="font-semibold text-blue-600">{formatIDR(paymentData.amount)}</span>
                 </div>
               </div>
             )}

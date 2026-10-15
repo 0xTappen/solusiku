@@ -83,11 +83,11 @@ export default async function NotificationsPage() {
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
           <Badge variant="default" className="mb-2">Pemberitahuan</Badge>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
             Notifikasi Anda
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Riwayat update project, verifikasi pembayaran escrow, dan penyerahan tugas milestone.
+            Riwayat update project, verifikasi pembayaran milestone, dan penyerahan tugas milestone.
           </p>
         </div>
 

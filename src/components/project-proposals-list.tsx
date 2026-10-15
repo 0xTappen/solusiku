@@ -41,9 +41,10 @@ export function ProjectProposalsList({
   const router = useRouter();
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [compareIds, setCompareIds] = useState<string[]>([]);
 
   const handleAcceptProposal = async (proposalId: string) => {
-    if (!confirm("Pilih talenta ini dan buat kontrak kerja resmi bergaransi escrow?")) {
+    if (!confirm("Pilih talent ini dan buat kontrak berdasarkan proposal yang diajukan?")) {
       return;
     }
 
@@ -82,7 +83,7 @@ export function ProjectProposalsList({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4"><section className="corporate-card p-5"><h3 className="font-semibold">Bandingkan proposal</h3><p className="text-xs text-slate-500 mt-2">Pilih hingga tiga proposal. Perbandingan tidak mengubah status penawaran.</p><div className="flex flex-wrap gap-4 my-4">{proposals.map(p=><label key={p.id} className="text-sm flex items-center gap-2"><input type="checkbox" checked={compareIds.includes(p.id)} disabled={!compareIds.includes(p.id)&&compareIds.length>=3} onChange={()=>setCompareIds(ids=>ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])} />{p.talent.name}</label>)}</div>{compareIds.length>0&&<div className="grid md:grid-cols-3 gap-4">{proposals.filter(p=>compareIds.includes(p.id)).map(p=><article key={p.id} className="border border-slate-200 rounded-lg p-4"><h4 className="font-semibold">{p.talent.name}</h4><dl className="text-sm space-y-3 mt-4"><div><dt className="text-xs text-slate-500">Penawaran</dt><dd>{formatIDR(p.proposedBudget)}</dd></div><div><dt className="text-xs text-slate-500">Durasi</dt><dd>{p.proposedDuration}</dd></div><div><dt className="text-xs text-slate-500">Rating</dt><dd>{p.talent.talentProfile?.rating ?? 'Belum tersedia'}</dd></div><div><dt className="text-xs text-slate-500">Keahlian</dt><dd>{p.talent.talentProfile?.skills.map(s=>s.skill.name).join(', ')||'Belum tersedia'}</dd></div></dl><details className="mt-4"><summary className="text-sm cursor-pointer">Pendekatan & pengantar</summary><p className="text-xs whitespace-pre-line mt-3">{p.coverLetter}</p></details></article>)}</div>}</section>
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
           {error}
@@ -130,7 +131,7 @@ export function ProjectProposalsList({
 
                 <div className="text-left sm:text-right shrink-0">
                   <span className="text-xs text-slate-400 uppercase font-semibold block">Penawaran Biaya:</span>
-                  <span className="text-lg font-black text-blue-600">{formatIDR(prop.proposedBudget)}</span>
+                  <span className="text-lg font-semibold text-blue-600">{formatIDR(prop.proposedBudget)}</span>
                   <span className="text-xs text-slate-500 block flex items-center sm:justify-end gap-1 mt-0.5">
                     <Clock className="h-3 w-3" /> Durasi: {prop.proposedDuration}
                   </span>

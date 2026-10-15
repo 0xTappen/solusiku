@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthComposition } from "@/components/auth-composition";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -92,17 +93,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <AuthComposition>
       <div className="max-w-md w-full space-y-6">
         <div className="text-center space-y-2">
-          <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white font-black text-2xl shadow-md shadow-blue-500/20">
+          <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-blue-600 text-white font-semibold text-2xl shadow-sm">
             S
           </div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="text-3xl font-semibold text-slate-900 tracking-tight">
             Masuk ke Solusiku
           </h2>
           <p className="text-xs text-slate-500">
-            Marketplace Jasa IT & Talenta Digital Bergaransi Escrow
+            Marketplace Jasa IT & Talenta Digital untuk UMKM
           </p>
         </div>
 
@@ -195,7 +196,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 shadow-md shadow-blue-500/20"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 shadow-sm"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -214,6 +215,6 @@ export default function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </AuthComposition>
   );
 }

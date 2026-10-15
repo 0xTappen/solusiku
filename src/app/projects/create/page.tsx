@@ -56,6 +56,16 @@ export default function CreateProjectPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [wizardStage, setWizardStage] = useState(0);
+  const [requiredSkills, setRequiredSkills] = useState("");
+  const [deliverables, setDeliverables] = useState("");
+  const [milestoneNotes, setMilestoneNotes] = useState("");
+  const [draftStatus, setDraftStatus] = useState("");
+  const [aiSuggestion, setAiSuggestion] = useState<import("@/lib/ai").ProjectBriefOutput | null>(null);
+
+  const draftKey = "solusiku-project-draft-v1";
+  const saveDraft = () => { try { sessionStorage.setItem(draftKey, JSON.stringify({title, category, description, budgetMin, budgetMax, complexityLevel, estimatedDuration, requiredSkills, deliverables, milestoneNotes, wizardStage})); setDraftStatus("Draft disimpan untuk tab ini. Jangan gunakan pada perangkat bersama."); } catch { setDraftStatus("Browser tidak mengizinkan penyimpanan draft."); } };
+  const restoreDraft = () => { try {const raw=sessionStorage.getItem(draftKey);if(!raw){setDraftStatus("Belum ada draft tersimpan pada tab ini.");return;}const d=JSON.parse(raw);setTitle(d.title||"");setCategory(d.category||"Web Development");setDescription(d.description||"");setBudgetMin(Number(d.budgetMin)||0);setBudgetMax(Number(d.budgetMax)||0);setComplexityLevel(d.complexityLevel||"INTERMEDIATE");setEstimatedDuration(d.estimatedDuration||"");setRequiredSkills(d.requiredSkills||"");setDeliverables(d.deliverables||"");setMilestoneNotes(d.milestoneNotes||"");setWizardStage(Math.max(0,Math.min(6,Number(d.wizardStage)||0)));setStep("REVIEW_FORM");setDraftStatus("Draft dipulihkan. Periksa kembali sebelum publikasi.");}catch{setDraftStatus("Draft tidak dapat dipulihkan.");}};
 
   // Check if there was prefilled data from Home Hero
   useEffect(() => {
@@ -105,16 +115,7 @@ export default function CreateProjectPage() {
       }
 
       const brief = data.brief;
-      setTitle(brief.title);
-      setCategory(brief.category);
-      setDescription(brief.description);
-      setBudgetMin(brief.budgetMin);
-      setBudgetMax(brief.budgetMax);
-      setComplexityLevel(brief.complexityLevel);
-      setEstimatedDuration(brief.estimatedDuration);
-      setAiSummary(brief.aiSummary);
-      setSuggestedStack(brief.suggestedStack || []);
-
+      setAiSuggestion(brief);
       setStep("REVIEW_FORM");
     } catch (err: any) {
       setAiError(err.message || "Gagal menghubungkan ke AI assistant");
@@ -125,6 +126,7 @@ export default function CreateProjectPage() {
 
   const handleSubmitProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (wizardStage !== 6) { setWizardStage(Math.min(6, wizardStage + 1)); return; }
     setFormError("");
 
     if (!title || title.trim().length < 5) {
@@ -136,6 +138,7 @@ export default function CreateProjectPage() {
       return;
     }
 
+    if (budgetMin < 0 || budgetMax < budgetMin || !estimatedDuration.trim()) { setFormError("Periksa rentang budget dan durasi pengerjaan."); return; }
     setSubmitting(true);
     try {
       const res = await fetch("/api/projects", {
@@ -144,7 +147,7 @@ export default function CreateProjectPage() {
         body: JSON.stringify({
           title,
           category,
-          description,
+          description: [description, requiredSkills && "Keahlian yang dibutuhkan:\n" + requiredSkills, deliverables && "Deliverable & penerimaan:\n" + deliverables, milestoneNotes && "Rencana milestone (untuk disepakati):\n" + milestoneNotes].filter(Boolean).join("\n\n"),
           budgetMin: Number(budgetMin),
           budgetMax: Number(budgetMax),
           complexityLevel,
@@ -159,6 +162,7 @@ export default function CreateProjectPage() {
         throw new Error(data.error || "Gagal mempublikasikan project");
       }
 
+      try { sessionStorage.removeItem(draftKey); } catch {}
       router.push(`/projects/${data.project.id}`);
     } catch (err: any) {
       setFormError(err.message || "Terjadi kesalahan saat menyimpan project");
@@ -173,7 +177,7 @@ export default function CreateProjectPage() {
         {/* Header */}
         <div className="mb-8">
           <Badge variant="default" className="mb-2">Buat Project UMKM</Badge>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
             Publikasikan Kebutuhan IT Usaha Anda
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -207,11 +211,12 @@ export default function CreateProjectPage() {
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3 mb-6"><Button type="button" variant="outline" size="sm" onClick={saveDraft}>Simpan draft</Button><Button type="button" variant="ghost" size="sm" onClick={restoreDraft}>Lanjutkan draft</Button><span role="status" className="text-xs text-slate-500">{draftStatus}</span></div>
         {/* STEP 1: AI ASSISTANT */}
         {step === "AI_ASSISTANT" && (
           <Card className="border border-slate-200/90 shadow-sm bg-white">
             <CardContent className="p-8 space-y-6">
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 flex items-start gap-3">
+              <div className="p-4 rounded-2xl bg-blue-600 border border-blue-100 flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-blue-600 text-white shrink-0 mt-0.5">
                   <Bot className="h-5 w-5" />
                 </div>
@@ -291,7 +296,7 @@ export default function CreateProjectPage() {
                   type="button"
                   onClick={handleGenerateBrief}
                   disabled={aiLoading}
-                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 px-6 shadow-md shadow-blue-500/20"
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 px-6 shadow-sm"
                 >
                   {aiLoading ? (
                     <>
@@ -333,131 +338,20 @@ export default function CreateProjectPage() {
                   </div>
                 )}
 
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                      Judul Project *
-                    </label>
-                    <Input
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Contoh: Pembuatan Website Katalog & Kasir POS Kafe Kopi"
-                      required
-                    />
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Kategori IT *
-                      </label>
-                      <select
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                      >
-                        {itCategories.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Tingkat Kompleksitas
-                      </label>
-                      <select
-                        value={complexityLevel}
-                        onChange={(e) => setComplexityLevel(e.target.value as any)}
-                        className="w-full h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                      >
-                        <option value="ENTRY">Entry (Pemula / Mahasiswa / Fresh Graduate)</option>
-                        <option value="INTERMEDIATE">Intermediate (Junior - Mid Developer)</option>
-                        <option value="EXPERT">Expert (Senior / Specialist)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Budget Minimum (Rp) *
-                      </label>
-                      <Input
-                        type="number"
-                        step={50000}
-                        value={budgetMin}
-                        onChange={(e) => setBudgetMin(Number(e.target.value))}
-                        required
-                      />
-                      <span className="text-xs text-slate-400 mt-1 block">
-                        {formatIDR(budgetMin)}
-                      </span>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Budget Maksimum (Rp) *
-                      </label>
-                      <Input
-                        type="number"
-                        step={50000}
-                        value={budgetMax}
-                        onChange={(e) => setBudgetMax(Number(e.target.value))}
-                        required
-                      />
-                      <span className="text-xs text-slate-400 mt-1 block">
-                        {formatIDR(budgetMax)}
-                      </span>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Estimasi Durasi Pengerjaan *
-                      </label>
-                      <Input
-                        value={estimatedDuration}
-                        onChange={(e) => setEstimatedDuration(e.target.value)}
-                        placeholder="Contoh: 2-3 Minggu"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {suggestedStack.length > 0 && (
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block mb-1.5">
-                        Rekomendasi Tech Stack dari AI:
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {suggestedStack.map((tech, idx) => (
-                          <Badge key={idx} variant="default" className="text-xs">
-                            {tech}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-800 block mb-1.5">
-                      Rincian Pekerjaan & Kebutuhan Teknis (Markdown didukung) *
-                    </label>
-                    <Textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      rows={12}
-                      className="font-mono text-xs"
-                      required
-                    />
-                    <p className="text-xs text-slate-400 mt-1">
-                      Anda dapat mengubah teks hasil AI di atas sebelum mempublikasikan project.
-                    </p>
-                  </div>
-                </div>
-
+                {aiSuggestion && <aside className="ai-suggestion-panel"><p className="eyebrow">SARAN AI ? TINJAU SEBELUM DITERAPKAN</p><h2 className="text-lg font-semibold mt-3">{aiSuggestion.title}</h2><p className="text-sm text-slate-500 mt-2">{aiSuggestion.aiSummary}</p><div className="flex flex-wrap gap-2 mt-4"><Button type="button" variant="outline" size="sm" onClick={()=>{setTitle(aiSuggestion.title);setCategory(aiSuggestion.category);}}>Terapkan judul & kategori</Button><Button type="button" variant="outline" size="sm" onClick={()=>{setDescription(aiSuggestion.description);setAiSummary(aiSuggestion.aiSummary);}}>Terapkan deskripsi</Button><Button type="button" variant="outline" size="sm" onClick={()=>{setSuggestedStack(aiSuggestion.suggestedStack);setRequiredSkills(aiSuggestion.suggestedStack.join(", "));}}>Terapkan teknologi</Button><Button type="button" variant="outline" size="sm" onClick={()=>{setBudgetMin(aiSuggestion.budgetMin);setBudgetMax(aiSuggestion.budgetMax);setEstimatedDuration(aiSuggestion.estimatedDuration);setComplexityLevel(aiSuggestion.complexityLevel);}}>Terapkan budget & durasi</Button></div><details className="mt-4"><summary className="text-sm cursor-pointer">Lihat deskripsi lengkap</summary><p className="text-sm whitespace-pre-line mt-3">{aiSuggestion.description}</p></details></aside>}
+                <nav aria-label="Tahapan project" className="wizard-steps">{["Informasi dasar","Kebutuhan bisnis","Keahlian","Budget & waktu","Deliverable","Milestone","Review"].map((label,index)=><button key={label} type="button" aria-current={wizardStage===index?"step":undefined} onClick={()=>setWizardStage(index)}><span>{index+1}</span>{label}</button>)}</nav>
+                <section className="wizard-body">
+                {wizardStage===0&&<div className="space-y-5"><h2 className="text-xl font-semibold">Mulai dari tujuan yang jelas.</h2><p className="text-sm text-slate-500">Beri nama yang menjelaskan hasil pekerjaan yang Anda butuhkan.</p><label className="block text-sm">Judul project<Input className="mt-2" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Website katalog dan pemesanan untuk bisnis laundry" /></label><label className="block text-sm">Kategori<select className="block w-full px-3 mt-2" value={category} onChange={e=>setCategory(e.target.value)}>{itCategories.map(c=><option key={c}>{c}</option>)}</select></label><label className="block text-sm">Kompleksitas<select className="block w-full px-3 mt-2" value={complexityLevel} onChange={e=>setComplexityLevel(e.target.value as typeof complexityLevel)}><option value="ENTRY">Entry</option><option value="INTERMEDIATE">Intermediate</option><option value="EXPERT">Expert</option></select></label></div>}
+                {wizardStage===1&&<div className="space-y-5"><h2 className="text-xl font-semibold">Apa yang perlu diselesaikan?</h2><p className="text-sm text-slate-500">Jelaskan tujuan bisnis, keahlian yang diperlukan, deliverable, dan kriteria penerimaan. Rincian ini disimpan sebagai ruang lingkup project.</p><label className="block text-sm">Deskripsi & ruang lingkup<Textarea className="mt-2" rows={12} value={description} onChange={e=>setDescription(e.target.value)} /></label>{suggestedStack.length>0&&<div className="flex gap-2 flex-wrap">{suggestedStack.map(t=><Badge key={t}>{t}</Badge>)}</div>}</div>}
+                {wizardStage===2&&<div className="space-y-5"><h2 className="text-xl font-semibold">Keahlian yang dibutuhkan</h2><p className="text-sm text-slate-500">Tuliskan keahlian atau teknologi yang relevan. Boleh dikosongkan jika Anda membutuhkan rekomendasi talent.</p><label className="block text-sm">Keahlian<Input className="mt-2" value={requiredSkills} onChange={e=>setRequiredSkills(e.target.value)} placeholder="React, UI/UX, PostgreSQL" /></label></div>}
+                {wizardStage===4&&<div className="space-y-5"><h2 className="text-xl font-semibold">Definisikan hasil pekerjaan</h2><label className="block text-sm">Deliverable & kriteria penerimaan<Textarea className="mt-2" rows={8} value={deliverables} onChange={e=>setDeliverables(e.target.value)} placeholder="Contoh: website responsif, panduan penggunaan, dan pengujian alur pemesanan." /></label></div>}
+                {wizardStage===5&&<div className="space-y-5"><h2 className="text-xl font-semibold">Rencana milestone</h2><p className="text-sm text-slate-500">Rencana ini menjadi bagian brief, bukan instruksi pembayaran. Milestone kontrak disepakati setelah pemilihan talent.</p><label className="block text-sm">Tahapan hasil kerja<Textarea className="mt-2" rows={8} value={milestoneNotes} onChange={e=>setMilestoneNotes(e.target.value)} placeholder="1. Desain disetujui
+2. Implementasi
+3. Pengujian dan serah terima" /></label></div>}
+                {wizardStage===3&&<div className="space-y-5"><h2 className="text-xl font-semibold">Sepakati batasan sejak awal.</h2><p className="text-sm text-slate-500">Budget dan waktu membantu talent menyusun penawaran yang relevan.</p><div className="grid sm:grid-cols-2 gap-5"><label className="text-sm">Budget minimum (Rp)<Input className="mt-2" type="number" min={0} value={budgetMin} onChange={e=>setBudgetMin(Number(e.target.value))} /></label><label className="text-sm">Budget maksimum (Rp)<Input className="mt-2" type="number" min={budgetMin} value={budgetMax} onChange={e=>setBudgetMax(Number(e.target.value))} /></label></div><label className="block text-sm">Estimasi durasi<Input className="mt-2" value={estimatedDuration} onChange={e=>setEstimatedDuration(e.target.value)} /></label><p className="text-xs text-slate-500">Rincian milestone dan pembayaran mengikuti alur kontrak setelah pemilihan talent.</p></div>}
+                {wizardStage===6&&<div className="space-y-5"><p className="eyebrow">REVIEW BEFORE PUBLISHING</p><h2 className="text-2xl font-semibold">{title||"Judul belum diisi"}</h2><div className="flex gap-3 flex-wrap text-sm"><Badge>{category}</Badge><span>{formatIDR(budgetMin)} ? {formatIDR(budgetMax)}</span><span>{estimatedDuration}</span></div><p className="whitespace-pre-line text-sm leading-relaxed">{[description, requiredSkills, deliverables, milestoneNotes].filter(Boolean).join("\n\n")||"Deskripsi belum diisi"}</p><p className="border-t border-slate-200 pt-5 text-xs text-slate-500">Periksa kembali ruang lingkup sebelum publikasi. Saran AI adalah bantuan, bukan keputusan otomatis.</p></div>}
+                </section><div className="flex justify-between gap-3"><Button type="button" variant="outline" disabled={wizardStage===0} onClick={()=>setWizardStage(wizardStage-1)}>Sebelumnya</Button>{wizardStage<6&&<Button type="button" onClick={()=>setWizardStage(wizardStage+1)}>Lanjutkan <ArrowRight className="ml-2 h-4 w-4" /></Button>}</div>
                 <div className="pt-6 border-t border-slate-100 flex items-center justify-between">
                   <Button
                     type="button"
@@ -471,8 +365,8 @@ export default function CreateProjectPage() {
 
                   <Button
                     type="submit"
-                    disabled={submitting}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-11 px-8 shadow-md shadow-emerald-500/20"
+                    disabled={submitting || wizardStage !== 6}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-11 px-8 shadow-sm"
                   >
                     {submitting ? (
                       <>

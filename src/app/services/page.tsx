@@ -44,7 +44,7 @@ export default async function ServicesPage({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <Badge variant="default" className="mb-2">Paket Jasa Siap Pakai</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Katalog Jasa IT UMKM
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -98,12 +98,12 @@ export default async function ServicesPage({
             const p = srv.talentProfile;
 
             return (
-              <Card key={srv.id} className="overflow-hidden border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-lg transition-all flex flex-col justify-between">
+              <Card key={srv.id} className="overflow-hidden border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-sm transition-all flex flex-col justify-between">
                 <div>
                   {srv.coverImage && (
                     <div className="h-48 w-full overflow-hidden bg-slate-100 relative">
-                      <img src={srv.coverImage} alt={srv.title} className="h-full w-full object-cover hover:scale-105 transition-transform duration-300" />
-                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white backdrop-blur-xs text-xs">
+                      <img src={srv.coverImage} alt={srv.title} className="h-full w-full object-cover  transition-transform duration-300" />
+                      <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white  text-xs">
                         {srv.category}
                       </Badge>
                     </div>
@@ -151,7 +151,7 @@ export default async function ServicesPage({
                 <div className="p-5 pt-0 border-t border-slate-100 flex items-center justify-between mt-4">
                   <div>
                     <span className="text-xs text-slate-400 block font-semibold">Harga Paket</span>
-                    <span className="text-base font-black text-blue-600">{formatIDR(srv.startingPrice)}</span>
+                    <span className="text-base font-semibold text-blue-600">{formatIDR(srv.startingPrice)}</span>
                   </div>
 
                   <Link href={`/services/${srv.id}`}>

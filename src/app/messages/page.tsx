@@ -151,13 +151,13 @@ function MessagesContent() {
     <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex flex-col">
       <div className="mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col">
         <div className="mb-4">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Pesan & Kolaborasi</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Pesan & Kolaborasi</h1>
           <p className="text-xs text-slate-500">Komunikasi aman langsung antara UMKM dan Talenta IT.</p>
         </div>
 
-        <div className="flex-1 rounded-3xl border border-slate-200/90 bg-white shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[600px] chat-workspace">
+        <div className="flex-1 rounded-xl border border-slate-200/90 bg-white shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[600px] chat-workspace">
           {/* Conversation List Sidebar */}
-          <div className="max-h-64 md:max-h-none md:col-span-4 border-r border-slate-200/80 flex flex-col h-full bg-slate-50/50">
+          <div className="max-h-64 md:max-h-none md:col-span-4 xl:col-span-3 border-r border-slate-200/80 flex flex-col h-full bg-slate-50/50">
             <div className="p-4 border-b border-slate-200/80 bg-white">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Semua Obrolan ({conversations.length})
@@ -222,7 +222,7 @@ function MessagesContent() {
           </div>
 
           {/* Active Chat Window */}
-          <div className="md:col-span-8 flex flex-col h-full bg-white">
+          <div className="md:col-span-8 xl:col-span-6 flex flex-col h-full bg-white">
             {activeConvId || recipientIdParam ? (
               <>
                 {/* Chat Header */}
@@ -264,8 +264,8 @@ function MessagesContent() {
                           <div
                             className={`max-w-[75%] rounded-2xl p-3 text-xs leading-relaxed space-y-1 shadow-xs ${
                               isMe
-                                ? "neu-chat-sent text-slate-800 rounded-tr-xs"
-                                : "neu-chat-received text-slate-800 border border-slate-200 rounded-tl-xs"
+                                ? "corporate-chat-sent text-slate-800 rounded-tr-xs"
+                                : "corporate-chat-received text-slate-800 border border-slate-200 rounded-tl-xs"
                             }`}
                           >
                             <p className="whitespace-pre-line">{m.content}</p>
@@ -332,6 +332,7 @@ function MessagesContent() {
               </div>
             )}
           </div>
+          <aside className="hidden xl:block xl:col-span-3 border-l border-slate-200 p-6"><p className="eyebrow">PROJECT CONTEXT</p><h2 className="text-lg font-semibold mt-5">{activeConv?.project?.title || "Percakapan profesional"}</h2><p className="text-sm text-slate-500 mt-4">Gunakan diskusi untuk menyepakati kebutuhan dan meninjau hasil pekerjaan.</p>{activeConv?.project && <Link href={`/projects/${activeConv.project.id}`} className="block text-sm text-blue-600 mt-6">Buka milestone & pembayaran ?</Link>}<div className="border-t border-slate-200 mt-8 pt-5"><p className="text-xs font-medium">Tetap dalam konteks project</p><p className="text-xs text-slate-500 mt-2">Detail deadline dan status pembayaran tersedia pada workspace project terkait.</p></div></aside>
         </div>
       </div>
     </div>

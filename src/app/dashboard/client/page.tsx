@@ -1,25 +1,26 @@
-import { NeuStatCard } from "@/components/ui/neu";
+import { MetricCard } from "@/components/ui/primitives";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { formatIDR, formatDate } from "@/lib/utils";
-import {
-  Briefcase,
-  Clock,
-  DollarSign,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  FileText,
-  User,
-  Plus,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight, User, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+
+const projectStatuses: Record<string, { label: string; variant: BadgeProps["variant"] }> = {
+  DRAFT: { label: "Draft", variant: "outline" },
+  OPEN: { label: "Menerima proposal", variant: "default" },
+  IN_PROGRESS: { label: "Dalam pengerjaan", variant: "default" },
+  COMPLETED: { label: "Selesai", variant: "secondary" },
+  CANCELLED: { label: "Dibatalkan", variant: "danger" },
+};
+
+export const metadata = {
+  title: "Dashboard Klien | Solusiku",
+  description: "Pantau project, proposal talent, dan riwayat simulasi pembayaran Anda.",
+};
 
 
 export default async function ClientDashboardPage() {
@@ -83,24 +84,48 @@ export default async function ClientDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Badge variant="default" className="mb-2">Dashboard Klien UMKM</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Halo, {user.name}
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Pantau perkembangan project, review penawaran talenta, dan kelola pembayaran escrow Anda.
+              Pantau perkembangan project, review penawaran talenta, dan kelola pembayaran milestone Anda.
             </p>
           </div>
 
-          <Link href="/projects/create">
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-5 shadow-sm shadow-blue-500/20 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              <span>Buat Project Baru + AI</span>
-            </Button>
+          <Link id="client-create-project" href="/projects/create" className={buttonVariants()}>
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Buat project baru
           </Link>
         </div>
 
+        <section className="dashboard-editorial" aria-label="Ringkasan aktivitas">
+          <div className="dashboard-focus">
+            <p className="eyebrow">Aktivitas project</p>
+            <h2 className="mt-3">Prioritas bisnis Anda hari ini</h2>
+            {activeProjects.slice(0, 3).map((project) => (
+              <div key={project.id} className="focus-line">
+                <Link href={`/projects/${project.id}`} className="!mt-0 break-words">{project.title}</Link>
+                <span className="text-xs text-slate-500">Dalam pengerjaan</span>
+              </div>
+            ))}
+            {!activeProjects.length && <p>Belum ada project aktif. Susun kebutuhan pertama atau tinjau proposal yang masuk.</p>}
+            <Link id="client-view-projects" href="#projects">Lihat seluruh project <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
+          </div>
+          <div className="dashboard-focus">
+            <p className="eyebrow">Perlu perhatian Anda</p>
+            <h2 className="mt-3">{pendingProposalsCount} proposal masuk</h2>
+            <p>{openProjects.length} project terbuka untuk penawaran. Bandingkan keahlian dan pendekatan sebelum memilih talent.</p>
+            <Link id="client-open-assistant" href="/ai-assistant">Susun kebutuhan dengan AI <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
+            <Link id="client-open-messages" href="/messages">Buka percakapan <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
+          </div>
+        </section>
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"><NeuStatCard label="Project Aktif" value={activeProjects.length} description="Sedang dalam pengerjaan" /><NeuStatCard label="Proposal Menunggu" value={pendingProposalsCount} description="Menunggu review Anda" /><NeuStatCard label="Total Transaksi" value={formatIDR(totalSpent)} description="Ringkasan pembayaran project" /><NeuStatCard label="Project Selesai" value={completedProjects.length} description="Kolaborasi terselesaikan" /></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <MetricCard label="Project aktif" value={activeProjects.length} description="Sedang dalam pengerjaan" />
+          <MetricCard label="Proposal masuk" value={pendingProposalsCount} description="Pada project yang masih terbuka" />
+          <MetricCard label="Transaksi berhasil" value={formatIDR(totalSpent)} description="Dari 10 transaksi simulasi terakhir" />
+          <MetricCard label="Project selesai" value={completedProjects.length} description="Kolaborasi terselesaikan" />
+        </div>
         {/* Active Projects Table */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -113,10 +138,8 @@ export default async function ClientDashboardPage() {
           {projects.length === 0 ? (
             <Card className="border border-slate-200/90 bg-white p-8 text-center space-y-3">
               <p className="text-sm text-slate-500 font-medium">Anda belum memiliki project.</p>
-              <Link href="/projects/create">
-                <Button size="sm" className="bg-blue-600 text-white text-xs">
-                  Buat Project Pertama Anda
-                </Button>
+              <Link id="client-first-project" href="/projects/create" className={buttonVariants({ size: "sm" })}>
+                Buat project pertama Anda
               </Link>
             </Card>
           ) : (
@@ -130,15 +153,12 @@ export default async function ClientDashboardPage() {
                   <Card key={proj.id} className="border border-slate-200/90 bg-white p-5 hover:border-blue-300 transition-all">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            variant={proj.status === "OPEN" ? "secondary" : proj.status === "IN_PROGRESS" ? "default" : "accent"}
-                            className="text-xs"
-                          >
-                            {proj.status === "OPEN" ? "Menerima Bidding" : proj.status === "IN_PROGRESS" ? "Sedang Dikerjakan" : "Selesai"}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={projectStatuses[proj.status]?.variant ?? "outline"} className="text-xs">
+                            {projectStatuses[proj.status]?.label ?? proj.status}
                           </Badge>
                           <Badge variant="outline" className="text-xs">{proj.category}</Badge>
-                          <span className="text-xs text-slate-400">{formatDate(proj.createdAt)}</span>
+                          <span className="text-xs text-slate-500">{formatDate(proj.createdAt)}</span>
                         </div>
 
                         <h3 className="font-bold text-slate-900 text-base">
@@ -169,10 +189,8 @@ export default async function ClientDashboardPage() {
                           </div>
                         )}
 
-                        <Link href={`/projects/${proj.id}`}>
-                          <Button size="sm" variant="outline" className="text-xs font-semibold">
-                            Buka Detail
-                          </Button>
+                        <Link href={`/projects/${proj.id}`} className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Buka detail ${proj.title}`}>
+                          Buka detail
                         </Link>
                       </div>
                     </div>
@@ -185,15 +203,17 @@ export default async function ClientDashboardPage() {
 
         {/* Transaction & Escrow History Table */}
         <div className="space-y-4">
-          <h2 id="payments" className="scroll-mt-28 text-xl font-bold text-slate-900">Riwayat Pembayaran & Escrow</h2>
+          <h2 id="payments" className="scroll-mt-28 text-xl font-semibold text-slate-900">Riwayat simulasi pembayaran</h2>
+          <p className="text-sm text-slate-500">Menampilkan maksimal 10 transaksi terakhir. Simulator internal tidak memproses uang sungguhan.</p>
 
           {transactions.length === 0 ? (
             <Card className="border border-slate-200/90 bg-white p-6 text-center text-xs text-slate-400">
               Belum ada riwayat transaksi.
             </Card>
           ) : (
-            <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs">
+            <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto" role="region" aria-labelledby="payments" tabIndex={0}>
+              <table className="w-full min-w-[720px] text-left text-xs">
+                <caption className="sr-only">Sepuluh transaksi simulasi terbaru</caption>
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-xs tracking-wider">
                   <tr>
                     <th className="p-3.5 pl-5">Nomor Invoice</th>
@@ -211,7 +231,7 @@ export default async function ClientDashboardPage() {
                       <td className="p-3.5 text-slate-700">
                         {tx.milestone?.title || tx.contract?.project?.title || tx.notes || "Deposit"}
                       </td>
-                      <td className="p-3.5 text-slate-500">{tx.paymentMethod || "QRIS/VA"}</td>
+                      <td className="p-3.5 text-slate-500">{tx.paymentMethod || "Tidak tersedia"}</td>
                       <td className="p-3.5 font-bold text-slate-900">{formatIDR(tx.amount)}</td>
                       <td className="p-3.5">
                         <Badge

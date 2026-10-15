@@ -189,7 +189,7 @@ export function ProjectTalentBidForm({
               required
             />
             <p className="text-xs text-slate-400 mt-1">
-              Hindari membagikan kontak pribadi atau rekening langsung. Semua transaksi wajib melalui sistem escrow Solusiku.
+              Hindari membagikan kontak pribadi atau rekening langsung. Semua transaksi wajib melalui sistem pembayaran bertahap Solusiku.
             </p>
           </div>
 
@@ -197,7 +197,7 @@ export function ProjectTalentBidForm({
             <Button
               type="submit"
               disabled={submitting}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-8 shadow-md shadow-blue-500/20 flex items-center gap-2"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-8 shadow-sm flex items-center gap-2"
             >
               {submitting ? (
                 <>

@@ -1,4 +1,4 @@
-import { NeuStatCard } from "@/components/ui/neu";
+import { MetricCard } from "@/components/ui/primitives";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -75,7 +75,7 @@ export default async function TalentDashboardPage() {
 
   const activeContracts = contracts.filter((c) => c.status === "ACTIVE");
 
-  // Calculate funds currently held in escrow (funded milestones in active contracts)
+  // Calculate funds currently pending in active milestones (funded milestones in active contracts)
   let heldInEscrow = 0;
   for (const c of activeContracts) {
     for (const m of c.milestones) {
@@ -92,7 +92,7 @@ export default async function TalentDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Badge variant="secondary" className="mb-2">Dashboard Talenta IT</Badge>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Selamat datang, {user.name}
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -101,15 +101,16 @@ export default async function TalentDashboardPage() {
           </div>
 
           <Link href="/projects">
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-5 shadow-sm shadow-blue-500/20 flex items-center gap-2">
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-11 px-5 shadow-sm flex items-center gap-2">
               <Search className="h-4 w-4" />
               <span>Jelajahi Project Terbuka</span>
             </Button>
           </Link>
         </div>
 
+<section className="dashboard-editorial"><div className="dashboard-focus"><p className="eyebrow">YOUR WORK, IN FOCUS</p><h2 className="mt-3">Pekerjaan yang sedang berjalan</h2>{activeContracts.slice(0,3).map(contract=><div key={contract.id} className="focus-line"><Link href={`/projects/${contract.projectId}`} className="!mt-0">{contract.project.title}</Link><span className="text-xs text-slate-500">{contract.milestones.filter(m=>m.status==='APPROVED').length}/{contract.milestones.length} milestone</span></div>)}{!activeContracts.length&&<p>Belum ada pekerjaan aktif. Temukan kebutuhan bisnis yang sesuai dengan keahlian Anda.</p>}<Link href="/projects">Jelajahi peluang project ?</Link></div><div className="dashboard-focus"><p className="eyebrow">PROPOSAL PIPELINE</p><h2 className="mt-3">{proposals.filter(p=>p.status==='PENDING').length} menunggu keputusan</h2><p>Tinjau penawaran, diskusikan kebutuhan, dan siapkan pendekatan teknis yang jelas.</p><Link href="#proposals">Lihat status proposal ?</Link><Link href="/messages">Buka percakapan ?</Link></div></section>
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"><NeuStatCard label="Total Penghasilan" value={formatIDR(profile?.totalEarnings || 0)} description="Pendapatan dari project" /><NeuStatCard label="Dana Milestone" value={formatIDR(heldInEscrow)} description="Menunggu persetujuan hasil" /><NeuStatCard label="Kontrak Aktif" value={activeContracts.length} description="Project dalam pengerjaan" /><NeuStatCard label="Rating & Reputasi" value={profile?.rating.toFixed(1) || "5.0"} description={`${profile?.reviewCount || 0} ulasan klien`} /></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"><MetricCard label="Total Penghasilan" value={formatIDR(profile?.totalEarnings || 0)} description="Pendapatan dari project" /><MetricCard label="Dana Milestone" value={formatIDR(heldInEscrow)} description="Menunggu persetujuan hasil" /><MetricCard label="Kontrak Aktif" value={activeContracts.length} description="Project dalam pengerjaan" /><MetricCard label="Rating & Reputasi" value={profile?.rating.toFixed(1) || "5.0"} description={`${profile?.reviewCount || 0} ulasan klien`} /></div>
         {/* Ongoing Contracts & Milestones */}
         <div className="space-y-4">
           <h2 id="projects" className="scroll-mt-28 text-xl font-bold text-slate-900">Kontrak & Tugas Milestone Aktif</h2>
@@ -140,7 +141,7 @@ export default async function TalentDashboardPage() {
 
                     <div className="text-left sm:text-right shrink-0">
                       <span className="text-xs text-slate-400 block uppercase font-semibold">Total Nilai Kontrak</span>
-                      <span className="text-lg font-black text-slate-900">{formatIDR(c.totalAmount)}</span>
+                      <span className="text-lg font-semibold text-slate-900">{formatIDR(c.totalAmount)}</span>
                       <span className="text-xs text-emerald-600 font-bold block">
                         Net Payout: {formatIDR(c.talentEarnings)}
                       </span>
@@ -190,7 +191,7 @@ export default async function TalentDashboardPage() {
           )}
         </div>
 
-        <div id="payments" className="scroll-mt-28 neu-card p-6"><h2 className="text-xl font-semibold mb-4">Riwayat Pendapatan</h2>{transactions.length === 0 ? <p className="text-sm text-slate-500">Belum ada pembayaran diterima.</p> : <div className="space-y-4">{transactions.map((transaction) => <div key={transaction.id} className="flex justify-between gap-4 border-b border-slate-200 pb-3 text-sm"><span>{transaction.contract?.project.title || "Pembayaran milestone"}</span><strong>{formatIDR(transaction.amount)}</strong></div>)}</div>}</div>
+        <div id="payments" className="scroll-mt-28 corporate-card p-6"><h2 className="text-xl font-semibold mb-4">Riwayat Pendapatan</h2>{transactions.length === 0 ? <p className="text-sm text-slate-500">Belum ada pembayaran diterima.</p> : <div className="space-y-4">{transactions.map((transaction) => <div key={transaction.id} className="flex justify-between gap-4 border-b border-slate-200 pb-3 text-sm"><span>{transaction.contract?.project.title || "Pembayaran milestone"}</span><strong>{formatIDR(transaction.amount)}</strong></div>)}</div>}</div>
         {/* Proposals Status Table */}
         <div className="space-y-4">
           <h2 id="proposals" className="scroll-mt-28 text-xl font-bold text-slate-900">Riwayat Penawaran / Proposal Anda</h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthComposition } from "@/components/auth-composition";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -63,13 +64,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <AuthComposition>
       <div className="max-w-md w-full space-y-6">
         <div className="text-center space-y-2">
-          <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white font-black text-2xl shadow-md shadow-blue-500/20">
+          <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-blue-600 text-white font-semibold text-2xl shadow-sm">
             S
           </div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="text-3xl font-semibold text-slate-900 tracking-tight">
             Daftar Akun Solusiku
           </h2>
           <p className="text-xs text-slate-500">
@@ -184,10 +185,10 @@ export default function RegisterPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className={`w-full text-white font-bold text-xs h-11 shadow-md ${
+                className={`w-full text-white font-bold text-xs h-11 shadow-sm ${
                   role === "CLIENT"
                     ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20"
-                    : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20"
+                    : "bg-emerald-600 hover:bg-emerald-700"
                 }`}
               >
                 {loading ? (
@@ -209,6 +210,6 @@ export default function RegisterPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </AuthComposition>
   );
 }

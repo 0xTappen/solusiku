@@ -1,3 +1,5 @@
+import { ProjectLifecycle } from "@/components/project-lifecycle";
+import { Tabs } from "@/components/ui/primitives";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -146,7 +148,7 @@ export default async function ProjectDetailPage({
         </div>
 
         {/* Project Header Banner */}
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm mb-8">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -159,7 +161,7 @@ export default async function ProjectDetailPage({
                 </Badge>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 {project.title}
               </h1>
 
@@ -184,22 +186,23 @@ export default async function ProjectDetailPage({
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                 Anggaran Project (IDR)
               </span>
-              <p className="text-xl sm:text-2xl font-black text-blue-700 mt-0.5">
+              <p className="text-xl sm:text-2xl font-semibold text-blue-700 mt-0.5">
                 {formatIDR(project.budgetMin)} - {formatIDR(project.budgetMax)}
               </p>
               <div className="flex items-center lg:justify-end gap-1.5 mt-2 text-xs text-emerald-700 font-medium">
                 <ShieldCheck className="h-4 w-4" />
-                <span>Escrow Milestone Protection</span>
+                <span>Kolaborasi berbasis milestone</span>
               </div>
             </div>
           </div>
         </div>
 
+        <ProjectLifecycle status={project.status} selected={!!project.selectedTalentId} milestones={activeContract?.milestones || []} reviewed={project.reviews.length > 0} />
         {/* Content Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Main Column */}
           <div className="lg:col-span-8 space-y-8">
-            {/* Description & Scope */}
+<Tabs label="Bagian workspace project" tabs={[{id:"overview",label:"Overview",content:<>            {/* Description & Scope */}
             <Card className="border border-slate-200/90 bg-white">
               <CardContent className="p-6 sm:p-8 space-y-6">
                 <div>
@@ -233,7 +236,53 @@ export default async function ProjectDetailPage({
               </CardContent>
             </Card>
 
-            {/* CONTRACT & MILESTONES SECTION (If In Progress or Completed) */}
+</>},{id:"proposals",label:"Proposals",content:<>            {/* PROPOSALS SECTION (Visible to Owner, or if Talent hasn't submitted yet) */}
+            {project.status === "OPEN" && (
+              <div className="space-y-6">
+                {/* For Client: List received proposals */}
+                {isOwner && (
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <span>Proposal Masuk ({project.proposals.length})</span>
+                    </h3>
+                    <ProjectProposalsList
+                      proposals={project.proposals}
+                      projectId={project.id}
+                    />
+                  </div>
+                )}
+
+                {/* For Talents: Submit proposal form */}
+                {user?.role === "TALENT" && !isOwner && (
+                  <div className="space-y-4">
+                    {userProposal ? (
+                      <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-2">
+                          <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                          <span>Anda Sudah Mengajukan Proposal</span>
+                        </div>
+                        <p className="text-xs text-emerald-700">
+                          Penawaran Anda sebesar <strong>{formatIDR(userProposal.proposedBudget)}</strong> ({userProposal.proposedDuration}) sedang direview oleh klien. Anda dapat berdiskusi via pesan.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                          <Send className="h-5 w-5 text-blue-600" />
+                          <span>Kirim Proposal / Penawaran</span>
+                        </h3>
+                        <ProjectTalentBidForm
+                          project={project}
+                          currentUserId={user.id}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+</>},{id:"milestones",label:"Milestones & Payments",content:<>            {/* CONTRACT & MILESTONES SECTION (If In Progress or Completed) */}
             {activeContract && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -256,7 +305,7 @@ export default async function ProjectDetailPage({
               </div>
             )}
 
-            {/* REVIEWS & RATINGS (If Completed) */}
+{!activeContract && <p className="text-sm text-slate-500 py-8">Milestone tersedia setelah talent dipilih dan kontrak dibuat.</p>}</>},{id:"reviews",label:"Reviews",content:<>            {/* REVIEWS & RATINGS (If Completed) */}
             {project.status === "COMPLETED" && (
               <div className="space-y-4">
                 <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -310,53 +359,7 @@ export default async function ProjectDetailPage({
               </div>
             )}
 
-            {/* PROPOSALS SECTION (Visible to Owner, or if Talent hasn't submitted yet) */}
-            {project.status === "OPEN" && (
-              <div className="space-y-6">
-                {/* For Client: List received proposals */}
-                {isOwner && (
-                  <div className="space-y-4">
-                    <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-blue-600" />
-                      <span>Proposal Masuk ({project.proposals.length})</span>
-                    </h3>
-                    <ProjectProposalsList
-                      proposals={project.proposals}
-                      projectId={project.id}
-                    />
-                  </div>
-                )}
-
-                {/* For Talents: Submit proposal form */}
-                {user?.role === "TALENT" && !isOwner && (
-                  <div className="space-y-4">
-                    {userProposal ? (
-                      <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
-                        <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-2">
-                          <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                          <span>Anda Sudah Mengajukan Proposal</span>
-                        </div>
-                        <p className="text-xs text-emerald-700">
-                          Penawaran Anda sebesar <strong>{formatIDR(userProposal.proposedBudget)}</strong> ({userProposal.proposedDuration}) sedang direview oleh klien. Anda dapat berdiskusi via pesan.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                          <Send className="h-5 w-5 text-blue-600" />
-                          <span>Kirim Proposal / Penawaran</span>
-                        </h3>
-                        <ProjectTalentBidForm
-                          project={project}
-                          currentUserId={user.id}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+{project.status !== "COMPLETED" && <p className="text-sm text-slate-500 py-8">Ulasan tersedia setelah project selesai.</p>}</>}]} />          </div>
 
           {/* Sidebar */}
           <div className="lg:col-span-4 space-y-6">
@@ -450,7 +453,7 @@ export default async function ProjectDetailPage({
                 <span>Jaminan Transaksi Solusiku</span>
               </div>
               <p className="leading-relaxed text-xs">
-                Dana pembayaran disimpan di rekening escrow sistem Solusiku. Talenta baru menerima dana setelah hasil pekerjaan Anda setujui. Jika terjadi ketidaksesuaian, tim mediasi kami siap membantu.
+                Dana pembayaran disimpan di sistem pembayaran bertahap Solusiku. Talenta baru menerima dana setelah hasil pekerjaan Anda setujui. Jika terjadi ketidaksesuaian, tim mediasi kami siap membantu.
               </p>
             </div>
           </div>
