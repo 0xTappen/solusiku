@@ -1,14 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
-};
+// Tailwind v4 runs through PostCSS; Next.js handles CSS Modules natively.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

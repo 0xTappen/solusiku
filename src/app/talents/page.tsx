@@ -1,22 +1,24 @@
 import { SaveTalent } from "@/components/save-talent";
-import { MarketplaceFilters } from "@/components/marketplace-filters";
+import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/utils";
-import { Star, CheckCircle2, Search, Filter, Briefcase, MapPin, Award } from "lucide-react";
+import { Star, CheckCircle2, Search, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 
 export default async function TalentsDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; q?: string; page?: string; sort?: string; skill?: string; budget?: string; rating?: string }>;
 }) {
-  const { category, q } = await searchParams;
+  const { category, q, page: requestedPage, sort, skill, budget, rating } = await searchParams;
+  const pageSize = 20;
+  const parsedPage = Number(requestedPage);
+  const pageNumber = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const where: any = {
+  const where: Prisma.UserWhereInput = {
     role: "TALENT",
     isActive: true,
     talentProfile: { isNot: null },
@@ -28,15 +30,42 @@ export default async function TalentsDirectoryPage({
     };
   }
 
+  const profileFilters: Prisma.TalentProfileWhereInput = {};
+  if (category) profileFilters.category = category;
+  if (skill) profileFilters.skills = { some: { skill: { name: { contains: skill } } } };
+  if (budget && Number.isFinite(Number(budget)) && Number(budget) >= 0) profileFilters.hourlyRate = { lte: Number(budget) };
+  if (rating && Number(rating) > 0 && Number(rating) <= 5) {
+    profileFilters.rating = { gte: Number(rating) };
+    profileFilters.reviewCount = { gt: 0 };
+  }
+  where.talentProfile = { is: profileFilters };
+
   if (q) {
     where.OR = [
       { name: { contains: q } },
       { talentProfile: { title: { contains: q } } },
       { talentProfile: { bio: { contains: q } } },
+      { talentProfile: { skills: { some: { skill: { name: { contains: q } } } } } },
     ];
   }
 
+  const total = await prisma.user.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(pageNumber, totalPages);
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (category) params.set("category", category);
+    if (sort) params.set("sort", sort);
+    if (skill) params.set("skill", skill);
+    if (budget) params.set("budget", budget);
+    if (rating) params.set("rating", rating);
+    params.set("page", String(page));
+    return `/talents?${params}`;
+  };
   const talents = await prisma.user.findMany({
+    skip: (currentPage - 1) * pageSize,
+    take: pageSize,
     where,
     include: {
       talentProfile: {
@@ -47,9 +76,12 @@ export default async function TalentsDirectoryPage({
         },
       },
     },
-    orderBy: {
-      talentProfile: { rating: "desc" },
-    },
+    orderBy: [
+      sort === "price-low" ? { talentProfile: { hourlyRate: "asc" } }
+        : sort === "newest" ? { createdAt: "desc" }
+        : { talentProfile: { rating: "desc" } },
+      { id: "asc" },
+    ],
   });
 
   return (
@@ -57,12 +89,12 @@ export default async function TalentsDirectoryPage({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <Badge variant="secondary" className="mb-2">Talenta Digital Terverifikasi</Badge>
+            <p className="mb-2 text-sm text-slate-500">Marketplace profesional IT</p>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
               Direktori Talenta IT Solusiku
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Temukan developer, desainer, dan praktisi IT terverifikasi untuk membantu usaha Anda.
+              Bandingkan keahlian, pengalaman, dan tarif untuk kebutuhan bisnis Anda.
             </p>
           </div>
         </div>
@@ -102,11 +134,17 @@ export default async function TalentsDirectoryPage({
                 Cari Talenta
               </Button>
             </div>
+            <div className="md:col-span-3"><label htmlFor="talent-skill" className="text-sm">Keahlian</label><input id="talent-skill" name="skill" defaultValue={skill} placeholder="React, Figma, SQL" className="w-full px-3" /></div>
+            <div className="md:col-span-3"><label htmlFor="talent-budget" className="text-sm">Tarif maksimum / jam</label><input id="talent-budget" name="budget" type="number" min="0" defaultValue={budget} className="w-full px-3" /></div>
+            <div className="md:col-span-3"><label htmlFor="talent-rating" className="text-sm">Ulasan</label><select id="talent-rating" name="rating" defaultValue={rating || ""} className="w-full px-3"><option value="">Semua rating</option><option value="4">4 ke atas</option><option value="4.5">4.5 ke atas</option></select></div>
+            <div className="md:col-span-3"><label htmlFor="talent-sort" className="text-sm">Urutkan</label><select id="talent-sort" name="sort" defaultValue={sort || "rating"} className="w-full px-3"><option value="rating">Rating tertinggi</option><option value="price-low">Tarif terendah</option><option value="newest">Terbaru</option></select></div>
+            <Link href="/talents" className="text-sm text-blue-600 md:col-span-12">Hapus filter</Link>
           </form>
         </div>
 
         {/* Talents Grid */}
-        <MarketplaceFilters mode="talents" items={talents.map(t => ({ price: t.talentProfile?.hourlyRate || 100000, rating: t.talentProfile?.rating || 0, skills: t.talentProfile?.skills.map(s => s.skill.name).join(" ") || "" }))}>
+          <p className="mb-4 text-sm text-slate-600" role="status">Menampilkan {total ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, total)} dari {total} talent IT</p>
+          <div className="grid grid-cols-1 gap-4">
           {talents.map((t) => {
             const p = t.talentProfile;
             return (
@@ -183,7 +221,15 @@ export default async function TalentsDirectoryPage({
               </Card>
             );
           })}
-        </MarketplaceFilters>
+          </div>
+          {!total && <p className="py-10 text-slate-600">Tidak ada talent yang sesuai. Coba kata kunci atau kategori lain.</p>}
+          <nav aria-label="Halaman talent" className="mt-6 flex items-center justify-between gap-4">
+            <span className="text-sm text-slate-500">Halaman {currentPage} dari {totalPages}</span>
+            <div className="flex gap-4 text-sm">
+              {currentPage > 1 && <Link href={pageHref(currentPage - 1)}>Sebelumnya</Link>}
+              {currentPage < totalPages && <Link href={pageHref(currentPage + 1)}>Berikutnya</Link>}
+            </div>
+          </nav>
       </div>
     </div>
   );
