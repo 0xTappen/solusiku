@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, MessageSquare, Menu, X, ChevronDown, LogOut } from "lucide-react";
@@ -9,7 +10,7 @@ import { CommandPalette } from "./command-palette";
 type AuthUser = { name: string; role: "CLIENT" | "TALENT" | "ADMIN" };
 const publicLinks = [
   ["/talents", "Find Talent"], ["/services", "IT Services"], ["/projects", "Projects"],
-  ["/#how-it-works", "How It Works"], ["/businesses", "Businesses"], ["/#for-talent", "For Talent"],
+  ["/#how-it-works", "How It Works"], ["/#for-business", "For Business"], ["/#for-talent", "For Talent"],
 ];
 
 export function Navbar() {
@@ -50,7 +51,17 @@ export function Navbar() {
   const links = user ? [[dashboard, "Overview"], ["/projects", "Projects"], ["/talents", "Talent"], ["/businesses", "Businesses"], ["/ai-assistant", "AI Assistant"]] : publicLinks;
   return <header className="corporate-navbar">
     <div className="corporate-nav-inner">
-      <Link href="/" aria-label="Solusiku beranda" className="corporate-brand"><span aria-hidden="true">S</span>Solusiku</Link>
+      <Link href="/" aria-label="Solusiku beranda" className="corporate-brand">
+        <Image
+          src="/brand/solusiku-icon.png"
+          alt="Solusiku"
+          width={32}
+          height={32}
+          className="corporate-brand-logo"
+          priority
+        />
+        <span>Solusiku</span>
+      </Link>
       <nav aria-label="Navigasi utama" className="corporate-nav-links">{links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
       <div className="corporate-nav-actions"><CommandPalette />
         {user ? <>

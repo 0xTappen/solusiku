@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const columns = [
@@ -46,7 +47,14 @@ export function Footer() {
         {/* Brand */}
         <div className="corporate-footer-brand">
           <Link href="/" className="corporate-brand" aria-label="Solusiku beranda">
-            <span aria-hidden="true">S</span>Solusiku
+            <Image
+              src="/brand/solusiku-icon.png"
+              alt="Solusiku"
+              width={32}
+              height={32}
+              className="corporate-brand-logo"
+            />
+            <span>Solusiku</span>
           </Link>
           <p>
             Solusiku connects Indonesian UMKM with skilled IT professionals (developers,

@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
 // Tailwind v4 runs through PostCSS; Next.js handles CSS Modules natively.
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/how-it-works",
+        destination: "/#how-it-works",
+        permanent: false,
+      },
+    ];
+  },
+};
 
 export default nextConfig;
