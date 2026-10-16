@@ -12,7 +12,6 @@ import {
   AlertCircle,
   Briefcase,
   Code2,
-  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,8 +55,9 @@ export default function RegisterPage() {
         router.push("/dashboard/talent");
       }
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan saat registrasi");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Terjadi kesalahan saat registrasi";
+      setError(message || "Terjadi kesalahan saat registrasi");
     } finally {
       setLoading(false);
     }
@@ -70,9 +70,9 @@ export default function RegisterPage() {
           <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-blue-600 text-white font-semibold text-2xl shadow-sm">
             S
           </div>
-          <h2 className="text-3xl font-semibold text-slate-900 tracking-tight">
+          <h1 className="page-title text-slate-900">
             Daftar Akun Solusiku
-          </h2>
+          </h1>
           <p className="text-xs text-slate-500">
             Pilih peran Anda dan mulai transformasi digital Anda sekarang.
           </p>

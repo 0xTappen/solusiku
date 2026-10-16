@@ -1,3 +1,4 @@
+import { demoProjectContent, assertDemoText } from "./demo-project-content";
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
@@ -45,7 +46,7 @@ async function main(){
   }
   for(let j=0;j<2;j++){
    const n=i*2+j;
-   await db.portfolio.upsert({where:{id:id('portfolio',n)},update:{},create:{id:id('portfolio',n),talentProfileId:id('profile',i),title:`Studi kasus ${spec[3]} — ${industries[(i+j)%15]}`,description:`[DEMO] Proyek latihan mandiri ${name}; bukan pekerjaan klien atau bukti transaksi. ${j===0?'Pemetaan kebutuhan, rancangan awal, dan pengujian skenario utama.':'Iterasi fitur, dokumentasi penggunaan, dan evaluasi hasil pengujian.'} Konteks: usaha ${industries[(i+j)%15]} di ${city}.`,category:spec[1],tags:spec[2]}});
+   await db.portfolio.upsert({where:{id:id('portfolio',n)},update:{},create:{id:id('portfolio',n),talentProfileId:id('profile',i),title:`Studi kasus ${spec[3]} Â— ${industries[(i+j)%15]}`,description:`[DEMO] Proyek latihan mandiri ${name}; bukan pekerjaan klien atau bukti transaksi. ${j===0?'Pemetaan kebutuhan, rancangan awal, dan pengujian skenario utama.':'Iterasi fitur, dokumentasi penggunaan, dan evaluasi hasil pengujian.'} Konteks: usaha ${industries[(i+j)%15]} di ${city}.`,category:spec[1],tags:spec[2]}});
    if(n<750) await db.service.upsert({where:{id:id('service',n)},update:{},create:{id:id('service',n),slug:id('service',n),talentProfileId:id('profile',i),title:`${j===0?'Implementasi':'Evaluasi'} ${spec[3]} untuk ${industries[(i+j)%15]}`,description:`[DEMO] Layanan fiktif ${name}. Ruang lingkup: ${spec[3]}, dokumentasi, pengujian dan sesi serah terima. Kebutuhan akhir disepakati sebelum pekerjaan.`,category:spec[1],startingPrice:rate*(j===0?24:12),deliveryDays:7+(i%5)*3,revisionCount:2,features:'Analisis kebutuhan,Dokumentasi,Pengujian,Serah terima'}});
   }
  }
@@ -54,8 +55,11 @@ async function main(){
   await db.user.upsert({where:{id:id('client',i)},update:{},create:{id:id('client',i),email:`business.${i}@demo.solusiku.example`,passwordHash,name:`${first[(i+9)%20]} ${last[Math.floor(i/20)]}`,role:'CLIENT',city:cities[i%20],isVerified:false,businessProfile:{create:{id:id('business',i),companyName:company,industry,city:cities[i%20],companySize:i%4===0?'11-50':'1-10',description:`[DEMO] ${company} merupakan identitas usaha fiktif untuk demonstrasi marketplace. Kebutuhan IT: ${specialties[i%16][3]}. Operasional mencakup ${['pencatatan pesanan dan pelanggan','persediaan dan laporan penjualan','penjadwalan layanan dan administrasi','koordinasi cabang dan tim lapangan'][i%4]}.`}}}});
  }
  for(let i=0;i<600;i++){
-  const client=i%250; const spec=specialties[i%16];const base=(3+Math.floor(rand()*18))*1000000;
-  await db.project.upsert({where:{id:id('project',i)},update:{},create:{id:id('project',i),slug:id('project',i),clientId:id('client',client),title:`${spec[3][0].toUpperCase()+spec[3].slice(1)} — ${industries[client%15]} ${brands[Math.floor(client/15)]} / tahap ${Math.floor(i/250)+1}`,description:`[DEMO] Kebutuhan usaha fiktif di ${cities[client%20]}. Tujuan: ${spec[3]}. Keahlian: ${spec[2]}. Deliverable: implementasi sesuai kebutuhan, hasil pengujian, panduan pengguna, dan sesi serah terima. Proposal harus menjelaskan ruang lingkup, asumsi, serta rencana pengerjaan. Tidak ada transaksi nyata.`,category:spec[1],budgetMin:base,budgetMax:base+5000000,estimatedDuration:`${2+i%5}-${4+i%5} minggu`,status:'OPEN',complexityLevel:i%4===0?'ENTRY':i%4===3?'EXPERT':'INTERMEDIATE'}});
+  const client=i%250;
+  const company=`${industries[client%15]} ${brands[Math.floor(client/15)]} ${cities[client%20]}`;
+  const content=demoProjectContent(i,company,cities[client%20]);
+  assertDemoText(content);
+  await db.project.upsert({where:{id:id('project',i)},update:{},create:{id:id('project',i),slug:id('project',i),clientId:id('client',client),...content,status:'OPEN',complexityLevel:i%4===0?'ENTRY':i%4===3?'EXPERT':'INTERMEDIATE'}});
  }
  console.log('Demo dataset counts',Object.fromEntries(await Promise.all(['user','talentProfile','businessProfile','service','portfolio','project'].map(async model=>[model,await (db[model as 'user'] as typeof db.user).count()]))));
 }

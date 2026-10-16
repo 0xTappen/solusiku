@@ -2,11 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban, Send, MessageSquare, Wallet, Settings, Bot, Users, Sparkles } from "lucide-react";
+import { LayoutDashboard, FolderKanban, Send, MessageSquare, Wallet, Settings, Bot, Users, Sparkles, Menu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Modal } from "./ui/primitives";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const role = pathname.includes("/admin") ? "admin" : pathname.includes("/talent") ? "talent" : "client";
+  const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<string | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/auth/me", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => setRole(data?.user?.role?.toLowerCase() ?? null))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [pathname]);
   const base = `/dashboard/${role}`;
   const links = role === "admin" ? [
     {label:"Overview",href:base,icon:LayoutDashboard},
@@ -23,5 +34,11 @@ export function Sidebar() {
     { label: "AI Assistant", href: "/ai-assistant", icon: Bot },
     { label: "Settings", href: "/profile/settings", icon: Settings },
   ];
-  return <><aside className="corporate-sidebar corporate-card"><p className="px-4 text-xs font-semibold uppercase tracking-widest text-slate-500">Workspace</p><p className="px-4 mt-2 mb-7 text-lg font-semibold">{role === "client" ? "Bisnis UMKM" : role === "talent" ? "Talent Studio" : "Administrasi"}</p><nav aria-label="Navigasi dashboard">{links.map(({ label, href, icon: Icon }) => <Link key={label} href={href} aria-current={href === pathname ? "page" : undefined}><Icon className="h-[18px] w-[18px]" />{label}</Link>)}</nav><div className="mt-8 border-t border-slate-200 px-4 pt-5 text-xs leading-relaxed text-slate-500">Kelola pekerjaan dan kolaborasi bisnis Anda.</div></aside><nav aria-label="Navigasi dashboard seluler" className="corporate-bottom-nav corporate-card overflow-x-auto">{links.map(({ label, href, icon: Icon }) => <Link key={label} href={href}><Icon className="h-4 w-4" /><span>{label}</span></Link>)}</nav></>;
+  if (!role) return <aside className="corporate-sidebar" aria-label="Memuat navigasi" />;
+  const navigation = <nav aria-label="Navigasi dashboard" className="workspace-links">{links.map(({ label, href, icon: Icon }) => <Link key={label} href={href} onClick={() => setOpen(false)} aria-current={href === pathname ? "page" : undefined}><Icon aria-hidden="true" className="h-[18px] w-[18px]" />{label}</Link>)}</nav>;
+  return <>
+    <aside className="corporate-sidebar corporate-card"><p className="px-4 text-xs font-semibold uppercase tracking-widest text-slate-500">Workspace</p><p className="px-4 mt-2 mb-7 text-lg font-semibold">{role === "client" ? "Bisnis UMKM" : role === "talent" ? "Talent Studio" : "Administrasi"}</p>{navigation}<div className="mt-8 border-t border-slate-200 px-4 pt-5 text-xs leading-relaxed text-slate-500">Kelola pekerjaan dan kolaborasi bisnis Anda.</div></aside>
+    <div className="workspace-mobile-bar"><Link href={base}>Overview</Link><Link href="/messages">Pesan</Link><button id="workspace-menu-toggle" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={18} />Menu workspace</button></div>
+    <Modal open={open} onClose={() => setOpen(false)} title="Menu workspace">{navigation}</Modal>
+  </>;
 }

@@ -9,5 +9,9 @@ export async function GET() {
   }
 
   const health = await checkOpenCodeHealth();
-  return NextResponse.json(health);
+  return NextResponse.json({
+    connected: health.isHealthy,
+    message: health.isHealthy ? "Layanan OpenCode AI aktif dan siap." : health.error,
+    ...health,
+  });
 }

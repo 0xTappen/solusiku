@@ -21,10 +21,25 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog?.open) dialog?.showModal();
-    if (!open && dialog?.open) dialog.close();
+    if (!open || !dialog) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+      if (trigger?.isConnected) trigger.focus();
+    };
   }, [open]);
-  return <dialog ref={ref} aria-labelledby={titleId} onCancel={onClose} onClose={onClose} className="corporate-modal corporate-card m-auto backdrop:bg-slate-900/40"><div className="mb-6 flex items-center justify-between gap-4"><h2 id={titleId} className="text-xl font-semibold">{title}</h2><button type="button" aria-label="Tutup dialog" onClick={onClose} className="corporate-button p-2"><X className="h-4 w-4" /></button></div>{children}</dialog>;
+  return <dialog ref={ref} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => {
+    if (event.target !== event.currentTarget) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
+  }} className="corporate-modal corporate-card m-auto backdrop:bg-slate-900/40">
+    <div className="modal-heading"><h2 id={titleId} className="text-xl font-semibold">{title}</h2><button id={`${titleId}-close`} type="button" aria-label="Tutup dialog" onClick={onClose} className="corporate-button modal-close"><X className="h-5 w-5" /></button></div>
+    <div className="modal-content">{children}</div>
+  </dialog>;
 }
 
 export { Textarea as Textarea } from "./textarea";

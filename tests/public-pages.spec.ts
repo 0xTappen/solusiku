@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const routes = ['/', '/talents', '/services', '/projects', '/login', '/register'];
-const widths = [375, 430, 768, 1024, 1440];
+const routes = ['/', '/talents', '/services', '/projects', '/businesses', '/login', '/register'];
+const widths = [320, 375, 430, 768, 1024, 1280, 1440, 1920];
 
 for (const width of widths) {
   for (const route of routes) {
@@ -9,7 +9,8 @@ for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      const response = await page.goto(route, { waitUntil: 'networkidle' });
+      const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('main')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(response?.status()).toBe(200);
       await expect(page.locator('h1')).toHaveCount(1);

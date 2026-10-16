@@ -1,3 +1,5 @@
+import { ListingFilterForm } from "@/components/listing-filter-form";
+import { ListingPagination } from "@/components/listing-pagination";
 import { SaveTalent } from "@/components/save-talent";
 import type { Prisma } from "@prisma/client";
 import Link from "next/link";
@@ -13,8 +15,9 @@ export default async function TalentsDirectoryPage({
 }: {
   searchParams: Promise<{ category?: string; q?: string; page?: string; sort?: string; skill?: string; budget?: string; rating?: string }>;
 }) {
-  const { category, q, page: requestedPage, sort, skill, budget, rating } = await searchParams;
-  const pageSize = 20;
+  const params = await searchParams;
+  const { category, q, page: requestedPage, sort, skill, budget, rating } = params;
+  const pageSize = 12;
   const parsedPage = Number(requestedPage);
   const pageNumber = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
@@ -52,17 +55,6 @@ export default async function TalentsDirectoryPage({
   const total = await prisma.user.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(pageNumber, totalPages);
-  const pageHref = (page: number) => {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (category) params.set("category", category);
-    if (sort) params.set("sort", sort);
-    if (skill) params.set("skill", skill);
-    if (budget) params.set("budget", budget);
-    if (rating) params.set("rating", rating);
-    params.set("page", String(page));
-    return `/talents?${params}`;
-  };
   const talents = await prisma.user.findMany({
     skip: (currentPage - 1) * pageSize,
     take: pageSize,
@@ -101,7 +93,7 @@ export default async function TalentsDirectoryPage({
 
         {/* Filter Bar */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 mb-8 shadow-xs">
-          <form method="GET" className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <ListingFilterForm className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-7 relative">
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
@@ -139,12 +131,12 @@ export default async function TalentsDirectoryPage({
             <div className="md:col-span-3"><label htmlFor="talent-rating" className="text-sm">Ulasan</label><select id="talent-rating" name="rating" defaultValue={rating || ""} className="w-full px-3"><option value="">Semua rating</option><option value="4">4 ke atas</option><option value="4.5">4.5 ke atas</option></select></div>
             <div className="md:col-span-3"><label htmlFor="talent-sort" className="text-sm">Urutkan</label><select id="talent-sort" name="sort" defaultValue={sort || "rating"} className="w-full px-3"><option value="rating">Rating tertinggi</option><option value="price-low">Tarif terendah</option><option value="newest">Terbaru</option></select></div>
             <Link href="/talents" className="text-sm text-blue-600 md:col-span-12">Hapus filter</Link>
-          </form>
+          </ListingFilterForm>
         </div>
 
         {/* Talents Grid */}
           <p className="mb-4 text-sm text-slate-600" role="status">Menampilkan {total ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, total)} dari {total} talent IT</p>
-          <div className="grid grid-cols-1 gap-4">
+          <div id="listing-results" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {talents.map((t) => {
             const p = t.talentProfile;
             return (
@@ -223,13 +215,7 @@ export default async function TalentsDirectoryPage({
           })}
           </div>
           {!total && <p className="py-10 text-slate-600">Tidak ada talent yang sesuai. Coba kata kunci atau kategori lain.</p>}
-          <nav aria-label="Halaman talent" className="mt-6 flex items-center justify-between gap-4">
-            <span className="text-sm text-slate-500">Halaman {currentPage} dari {totalPages}</span>
-            <div className="flex gap-4 text-sm">
-              {currentPage > 1 && <Link href={pageHref(currentPage - 1)}>Sebelumnya</Link>}
-              {currentPage < totalPages && <Link href={pageHref(currentPage + 1)}>Berikutnya</Link>}
-            </div>
-          </nav>
+          <ListingPagination path="/talents" params={params} page={currentPage} total={total} label="talenta" />
       </div>
     </div>
   );

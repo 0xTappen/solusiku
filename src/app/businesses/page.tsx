@@ -1,3 +1,6 @@
+import { ListingFilterForm } from "@/components/listing-filter-form";
+import { ListingPagination } from "@/components/listing-pagination";
+import { listingPage } from "@/lib/listing";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -9,8 +12,6 @@ import {
   ExternalLink,
   Briefcase,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,10 +40,10 @@ export default async function BusinessesPage({
 }: {
   searchParams: Promise<{ q?: string; industry?: string; page?: string }>;
 }) {
-  const { q = "", industry = "", page = "1" } = await searchParams;
+  const params = await searchParams;
+  const { q = "", industry = "", page = "1" } = params;
 
-  const pageSize = 16;
-  const currentPage = Math.max(1, parseInt(page, 10) || 1);
+  const pageSize = 12;
 
   const where: Prisma.BusinessProfileWhereInput = {
     user: { isActive: true, role: "CLIENT" },
@@ -59,9 +60,9 @@ export default async function BusinessesPage({
       : {}),
   };
 
-  const [total, businesses] = await Promise.all([
-    prisma.businessProfile.count({ where }),
-    prisma.businessProfile.findMany({
+  const total = await prisma.businessProfile.count({ where });
+  const currentPage = listingPage(page, total);
+  const businesses = await prisma.businessProfile.findMany({
       where,
       take: pageSize,
       skip: (currentPage - 1) * pageSize,
@@ -82,10 +83,7 @@ export default async function BusinessesPage({
           },
         },
       },
-    }),
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    });
 
   const createQueryUrl = (newParams: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -137,7 +135,7 @@ export default async function BusinessesPage({
 
         {/* Filter Card */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 mb-8 shadow-xs space-y-4">
-          <form method="GET" className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <ListingFilterForm className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-8 relative">
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
@@ -163,7 +161,7 @@ export default async function BusinessesPage({
                 </Link>
               )}
             </div>
-          </form>
+          </ListingFilterForm>
 
           {/* Industry Chips */}
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
@@ -223,7 +221,7 @@ export default async function BusinessesPage({
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="listing-results" className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {businesses.map((b) => {
               const openProjects = b.user._count.clientProjects;
               return (
@@ -233,7 +231,7 @@ export default async function BusinessesPage({
                 >
                   <CardContent className="p-5 flex flex-col justify-between h-full">
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-700 font-bold text-sm">
                             {b.companyName.substring(0, 2).toUpperCase()}
@@ -318,77 +316,7 @@ export default async function BusinessesPage({
         )}
 
         {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200">
-            <span className="text-xs text-slate-500">
-              Halaman <span className="font-semibold text-slate-800">{currentPage}</span> dari{" "}
-              <span className="font-semibold text-slate-800">{totalPages}</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              {currentPage > 1 ? (
-                <Link
-                  href={createQueryUrl({ page: String(currentPage - 1) })}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Sebelumnya
-                </Link>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-100 border border-slate-200 rounded-lg cursor-not-allowed">
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Sebelumnya
-                </span>
-              )}
-
-              {/* Page Numbers */}
-              <div className="hidden sm:flex items-center gap-1">
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum: number;
-                  if (totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (currentPage <= 3) {
-                    pageNum = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
-                  } else {
-                    pageNum = currentPage - 2 + i;
-                  }
-
-                  const isActive = pageNum === currentPage;
-                  return (
-                    <Link
-                      key={pageNum}
-                      href={createQueryUrl({ page: String(pageNum) })}
-                      className={`min-w-[32px] h-8 flex items-center justify-center rounded-lg text-xs font-medium transition-colors ${
-                        isActive
-                          ? "bg-blue-600 text-white font-bold"
-                          : "text-slate-700 hover:bg-slate-100"
-                      }`}
-                    >
-                      {pageNum}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {currentPage < totalPages ? (
-                <Link
-                  href={createQueryUrl({ page: String(currentPage + 1) })}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  Berikutnya
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-100 border border-slate-200 rounded-lg cursor-not-allowed">
-                  Berikutnya
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+        <ListingPagination path="/businesses" params={params} page={currentPage} total={total} label="bisnis" />
       </div>
     </div>
   );

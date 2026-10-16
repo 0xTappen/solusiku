@@ -10,9 +10,6 @@ import {
   Loader2,
   AlertCircle,
   Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,8 +48,9 @@ export default function LoginPage() {
         router.push("/dashboard/admin");
       }
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Email atau password tidak sesuai");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Email atau password tidak sesuai";
+      setError(message || "Email atau password tidak sesuai");
     } finally {
       setLoading(false);
     }
@@ -85,8 +83,9 @@ export default function LoginPage() {
         router.push("/dashboard/admin");
       }
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Gagal masuk dengan akun demo");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Gagal masuk dengan akun demo";
+      setError(message || "Gagal masuk dengan akun demo");
     } finally {
       setLoading(false);
     }
@@ -99,9 +98,9 @@ export default function LoginPage() {
           <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-blue-600 text-white font-semibold text-2xl shadow-sm">
             S
           </div>
-          <h2 className="text-3xl font-semibold text-slate-900 tracking-tight">
+          <h1 className="page-title text-slate-900">
             Masuk ke Solusiku
-          </h2>
+          </h1>
           <p className="text-xs text-slate-500">
             Marketplace Jasa IT & Talenta Digital untuk UMKM
           </p>

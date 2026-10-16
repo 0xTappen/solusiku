@@ -1,8 +1,11 @@
-import { MarketplaceFilters } from "@/components/marketplace-filters";
+import { ListingFilterForm } from "@/components/listing-filter-form";
+import type { Prisma } from "@prisma/client";
+import { ListingPagination } from "@/components/listing-pagination";
+import { listingPage, queryText, type ListingParams } from "@/lib/listing";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/utils";
-import { Clock, Star, Layers, Search, CheckCircle2, ChevronRight } from "lucide-react";
+import { Clock, Star, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,18 +14,23 @@ import { Card, CardContent } from "@/components/ui/card";
 export default async function ServicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<ListingParams>;
 }) {
-  const { category, q } = await searchParams;
-
-  const where: any = { isActive: true };
+  const params = await searchParams;
+  const category = queryText(params, "category");
+  const q = queryText(params, "q");
+  const sort = queryText(params, "sort");
+  const where: Prisma.ServiceWhereInput = { isActive: true, talentProfile: { user: { isActive: true } } };
   if (category) where.category = category;
-  if (q) {
-    where.OR = [
-      { title: { contains: q } },
-      { description: { contains: q } },
-    ];
-  }
+  if (q) where.OR = [{ title: { contains: q } }, { description: { contains: q } }];
+  const budget = Number(queryText(params, "budget"));
+  const days = Number(queryText(params, "days"));
+  const rating = Number(queryText(params, "rating"));
+  if (Number.isFinite(budget) && budget > 0) where.startingPrice = { lte: budget };
+  if (Number.isSafeInteger(days) && days > 0) where.deliveryDays = { lte: days };
+  if (rating > 0 && rating <= 5) where.talentProfile = { user: { isActive: true }, rating: { gte: rating }, reviewCount: { gt: 0 } };
+  const total = await prisma.service.count({ where });
+  const page = listingPage(params.page, total);
 
   const services = await prisma.service.findMany({
     where,
@@ -35,7 +43,9 @@ export default async function ServicesPage({
         },
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [sort === "low" ? { startingPrice: "asc" } : sort === "high" ? { startingPrice: "desc" } : sort === "rating" ? { talentProfile: { rating: "desc" } } : { createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * 12,
+    take: 12,
   });
 
   return (
@@ -55,7 +65,7 @@ export default async function ServicesPage({
 
         {/* Filter */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 mb-8 shadow-xs">
-          <form method="GET" className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <ListingFilterForm className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-7 relative">
               <Search className="h-4 w-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
@@ -88,11 +98,11 @@ export default async function ServicesPage({
                 Terapkan Filter
               </Button>
             </div>
-          </form>
+          </ListingFilterForm>
         </div>
 
         {/* Services Grid */}
-        <MarketplaceFilters mode="services" items={services.map(s => ({ price: s.startingPrice, rating: s.talentProfile.rating, skills: `${s.title} ${s.description} ${s.category}`, days: s.deliveryDays }))}>
+        <div id="listing-results" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {services.map((srv) => {
             const talent = srv.talentProfile.user;
             const p = srv.talentProfile;
@@ -163,7 +173,9 @@ export default async function ServicesPage({
               </Card>
             );
           })}
-        </MarketplaceFilters>
+        </div>
+        {!total && <p className="py-10">Tidak ada layanan yang sesuai. Coba ubah pencarian atau filter.</p>}
+        <ListingPagination path="/services" params={params} page={page} total={total} label="layanan" />
       </div>
     </div>
   );

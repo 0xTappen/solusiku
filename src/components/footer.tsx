@@ -49,10 +49,10 @@ export function Footer() {
             <span aria-hidden="true">S</span>Solusiku
           </Link>
           <p>
-            Solusiku connects Indonesian UMKM with skilled IT professionals —
-            developers, designers, network engineers, cybersecurity specialists,
-            and more — through structured projects, milestone-based collaboration,
-            and AI-assisted project planning.
+            Solusiku connects Indonesian UMKM with skilled IT professionals (developers,
+            designers, network engineers, cybersecurity specialists, and more)
+            through structured projects, milestone-based collaboration, and
+            AI-assisted project planning.
           </p>
         </div>
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -20,11 +20,16 @@ export function Navbar() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const account = useRef<HTMLDivElement>(null);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+    setAccountOpen(false);
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/auth/me", { signal: controller.signal }).then(r => r.ok ? r.json() : null)
       .then(data => setUser(data?.user ?? null)).catch(() => {});
-    setMobileOpen(false); setAccountOpen(false);
     return () => controller.abort();
   }, [pathname]);
   useEffect(() => {
