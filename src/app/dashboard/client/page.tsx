@@ -162,7 +162,7 @@ export default async function ClientDashboardPage() {
                         </div>
 
                         <h3 className="font-bold text-slate-900 text-base">
-                          <Link href={`/projects/${proj.id}`} className="hover:text-blue-600">
+                          <Link href={proj.status === "DRAFT" ? `/projects/create?draftId=${proj.id}` : `/projects/${proj.id}`} className="hover:text-blue-600">
                             {proj.title}
                           </Link>
                         </h3>
@@ -189,9 +189,15 @@ export default async function ClientDashboardPage() {
                           </div>
                         )}
 
-                        <Link href={`/projects/${proj.id}`} className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Buka detail ${proj.title}`}>
-                          Buka detail
-                        </Link>
+                        {proj.status === "DRAFT" ? (
+                          <Link href={`/projects/create?draftId=${proj.id}`} className={buttonVariants({ size: "sm", variant: "default" })} aria-label={`Lanjutkan draft ${proj.title}`}>
+                            Lanjutkan Draft
+                          </Link>
+                        ) : (
+                          <Link href={`/projects/${proj.id}`} className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Buka detail ${proj.title}`}>
+                            Buka detail
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </Card>

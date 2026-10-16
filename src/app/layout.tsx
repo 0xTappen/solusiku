@@ -5,7 +5,10 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
 export const metadata: Metadata = {
-  title: "Solusiku - Marketplace Jasa IT & Talenta Digital untuk UMKM Indonesia",
+  title: {
+    default: "Solusiku - Marketplace Jasa IT & Talenta Digital untuk UMKM Indonesia",
+    template: "%s | Solusiku",
+  },
   description:
     "Hubungkan UMKM Anda dengan talenta IT terpercaya: Fresh Graduate, Freelancer, Junior Developer, UI/UX Designer, Network Engineer & Cybersecurity. Dilengkapi AI Project Brief Assistant dan pengelolaan milestone project.",
   keywords: [
@@ -18,6 +21,26 @@ export const metadata: Metadata = {
     "keamanan website umkm",
     "solusiku",
   ],
+  icons: {
+    icon: [
+      { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon/android-icon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/favicon/favicon.ico" },
+    ],
+    apple: [
+      { url: "/favicon/apple-icon-180x180.png", sizes: "180x180", type: "image/png" },
+      { url: "/favicon/apple-icon.png" },
+    ],
+    other: [
+      {
+        rel: "apple-touch-icon-precomposed",
+        url: "/favicon/apple-icon-precomposed.png",
+      },
+    ],
+  },
+  manifest: "/favicon/manifest.json",
 };
 
 export default function RootLayout({

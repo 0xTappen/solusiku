@@ -39,9 +39,9 @@ export default async function ProjectsDirectoryPage({
   if (category && category !== "Semua") {
     where.category = category;
   }
-  if (status && status !== "ALL") {
+  if (status && ["OPEN", "IN_PROGRESS", "COMPLETED"].includes(status)) {
     where.status = status;
-  } else if (!status) {
+  } else {
     where.status = { in: ["OPEN", "IN_PROGRESS", "COMPLETED"] };
   }
 

@@ -48,6 +48,7 @@ export default async function TalentDetailPage({
         },
       },
       receivedReviews: {
+        where: { roleType: "CLIENT_TO_TALENT" },
         include: {
           author: {
             select: { id: true, name: true, avatarUrl: true, city: true },

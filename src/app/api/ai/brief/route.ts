@@ -6,6 +6,20 @@ import { prisma } from "@/lib/prisma";
 export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Silakan masuk terlebih dahulu untuk menggunakan asisten AI", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "CLIENT" && user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Fitur pembuatan brief AI hanya untuk akun UMKM/Client", code: "FORBIDDEN" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { rawProblem, businessType, targetBudget } = body;
 
@@ -16,23 +30,21 @@ export async function POST(req: Request) {
       );
     }
 
-    // Rate limiting check: max 15 AI requests per minute per IP or user
-    if (user) {
-      const recentCount = await prisma.aIInteraction.count({
-        where: {
-          userId: user.id,
-          createdAt: {
-            gte: new Date(Date.now() - 60000), // last 1 minute
-          },
+    // Rate limiting check: max 15 AI requests per minute per user
+    const recentCount = await prisma.aIInteraction.count({
+      where: {
+        userId: user.id,
+        createdAt: {
+          gte: new Date(Date.now() - 60000), // last 1 minute
         },
-      });
+      },
+    });
 
-      if (recentCount > 10) {
-        return NextResponse.json(
-          { error: "Batas permintaan AI tercapai. Harap tunggu beberapa saat." },
-          { status: 429 }
-        );
-      }
+    if (recentCount > 10) {
+      return NextResponse.json(
+        { error: "Batas permintaan AI tercapai. Harap tunggu beberapa saat." },
+        { status: 429 }
+      );
     }
 
     const brief = await generateProjectBrief(rawProblem, businessType, targetBudget);

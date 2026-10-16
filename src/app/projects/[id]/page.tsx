@@ -104,6 +104,12 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
+  if (project.status === "DRAFT") {
+    if (!user || (user.id !== project.clientId && user.role !== "ADMIN")) {
+      notFound();
+    }
+  }
+
   const isOwner = user?.id === project.clientId;
   const isSelectedTalent = user?.id === project.selectedTalentId;
   const activeContract = project.contracts[0];
@@ -128,6 +134,8 @@ export default async function ProjectDetailPage({
         return <Badge variant="default" className="bg-blue-100 text-blue-800">Sedang Dikerjakan</Badge>;
       case "COMPLETED":
         return <Badge variant="accent" className="bg-amber-100 text-amber-800">Selesai</Badge>;
+      case "DRAFT":
+        return <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300">Draft Belum Dipublikasikan</Badge>;
       case "CANCELLED":
         return <Badge variant="danger">Dibatalkan</Badge>;
       default:
@@ -138,6 +146,20 @@ export default async function ProjectDetailPage({
   return (
     <div className="min-h-screen bg-slate-50 py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {project.status === "DRAFT" && (
+          <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold text-sm">Proyek ini masih berstatus Draft</p>
+              <p className="text-xs text-amber-700">Proyek belum dapat dilihat oleh talenta publik sampai Anda mempublikasikannya.</p>
+            </div>
+            <Link
+              href={`/projects/create?draftId=${project.id}`}
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm whitespace-nowrap transition-colors"
+            >
+              Lanjutkan Pengisian & Publikasikan
+            </Link>
+          </div>
+        )}
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs text-slate-500 mb-6">
           <Link href="/projects" className="hover:text-blue-600">

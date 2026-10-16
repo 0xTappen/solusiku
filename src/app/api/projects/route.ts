@@ -15,7 +15,18 @@ export async function GET(req: Request) {
     const where: any = {};
     if (category) where.category = category;
     if (status) {
-      where.status = status;
+      if (status === "DRAFT") {
+        const user = await getCurrentUser();
+        if (!user) {
+          return NextResponse.json({ success: true, projects: [] });
+        }
+        where.status = "DRAFT";
+        if (user.role !== "ADMIN") {
+          where.clientId = user.id;
+        }
+      } else {
+        where.status = status;
+      }
     } else {
       // By default show open and in_progress
       where.status = { in: ["OPEN", "IN_PROGRESS", "COMPLETED"] };
@@ -71,9 +82,16 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || (user.role !== "CLIENT" && user.role !== "ADMIN")) {
+    if (!user) {
       return NextResponse.json(
-        { error: "Hanya akun UMKM/Client yang dapat membuat project" },
+        { error: "Silakan masuk terlebih dahulu untuk mempublikasikan proyek", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "CLIENT" && user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Hanya akun UMKM/Client yang dapat membuat project", code: "FORBIDDEN" },
         { status: 403 }
       );
     }
@@ -89,26 +107,67 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
-    const baseSlug = slugify(data.title);
-    const slug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const { draftId } = body;
 
-    const project = await prisma.project.create({
-      data: {
-        slug,
-        title: data.title,
-        description: data.description,
-        category: data.category,
-        budgetMin: data.budgetMin,
-        budgetMax: data.budgetMax,
-        complexityLevel: data.complexityLevel,
-        estimatedDuration: data.estimatedDuration,
-        status: "OPEN",
-        clientId: user.id,
-        aiSummary: data.aiSummary,
-        aiSuggestedStack: data.aiSuggestedStack,
-        aiComplexity: data.aiComplexity,
-      },
-    });
+    let project;
+
+    if (draftId) {
+      const existingDraft = await prisma.project.findUnique({
+        where: { id: draftId },
+      });
+
+      if (!existingDraft || existingDraft.status !== "DRAFT") {
+        return NextResponse.json(
+          { error: "Draft proyek tidak ditemukan atau sudah dipublikasikan" },
+          { status: 404 }
+        );
+      }
+
+      if (existingDraft.clientId !== user.id && user.role !== "ADMIN") {
+        return NextResponse.json(
+          { error: "Anda tidak berhak mempublikasikan draft ini" },
+          { status: 403 }
+        );
+      }
+
+      project = await prisma.project.update({
+        where: { id: draftId },
+        data: {
+          title: data.title,
+          description: data.description,
+          category: data.category,
+          budgetMin: data.budgetMin,
+          budgetMax: data.budgetMax,
+          complexityLevel: data.complexityLevel,
+          estimatedDuration: data.estimatedDuration,
+          status: "OPEN",
+          aiSummary: data.aiSummary,
+          aiSuggestedStack: data.aiSuggestedStack,
+          aiComplexity: data.aiComplexity,
+        },
+      });
+    } else {
+      const baseSlug = slugify(data.title);
+      const slug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      project = await prisma.project.create({
+        data: {
+          slug,
+          title: data.title,
+          description: data.description,
+          category: data.category,
+          budgetMin: data.budgetMin,
+          budgetMax: data.budgetMax,
+          complexityLevel: data.complexityLevel,
+          estimatedDuration: data.estimatedDuration,
+          status: "OPEN",
+          clientId: user.id,
+          aiSummary: data.aiSummary,
+          aiSuggestedStack: data.aiSuggestedStack,
+          aiComplexity: data.aiComplexity,
+        },
+      });
+    }
 
     await logAudit({
       userId: user.id,
