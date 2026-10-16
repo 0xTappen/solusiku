@@ -43,3 +43,6 @@ next-env.d.ts
 # Browser QA output
 /test-results/
 /playwright-report/
+
+# Local database snapshots
+/backups/

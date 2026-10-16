@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban, Send, MessageSquare, Wallet, Settings, Bot, Users } from "lucide-react";
+import { LayoutDashboard, FolderKanban, Send, MessageSquare, Wallet, Settings, Bot, Users, Sparkles } from "lucide-react";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -10,14 +10,14 @@ export function Sidebar() {
   const base = `/dashboard/${role}`;
   const links = role === "admin" ? [
     {label:"Overview",href:base,icon:LayoutDashboard},
-    ...[["Users","users"],["Businesses","businesses"],["Talents","talents"],["Projects","projects"],["Proposals","proposals"],["Transactions","transactions"],["Payments","payments"],["Verification","verification"],["Disputes","disputes"],["AI Usage","ai-usage"],["Categories","categories"],["Audit Logs","audit-logs"]].map(([label,section])=>({label,href:`${base}/${section}`,icon:FolderKanban})),
+    ...[["Users","users"],["Businesses","businesses"],["Talents","talents"],["Projects","projects"],["Proposals","proposals"],["Transactions","transactions"],["Payments","payments"],["Verification","verification"],["Disputes","disputes"],["AI Usage","ai-usage"],["CV Reviews","cv-reviews"],["Categories","categories"],["Audit Logs","audit-logs"]].map(([label,section])=>({label,href:`${base}/${section}`,icon:FolderKanban})),
     {label:"Settings",href:"/profile/settings",icon:Settings},
   ] : [
     { label: "Overview", href: base, icon: LayoutDashboard },
     { label: role === "talent" ? "Active Work" : "My Projects", href: `${base}#projects`, icon: FolderKanban },
     ...(role === "talent" ? [{label:"Find Projects", href:"/projects", icon:FolderKanban}] : role === "client" ? [{label:"Find Talent",href:"/talents",icon:Users}] : []),
     ...(role === "talent" ? [{ label: "Proposals", href: `${base}#proposals`, icon: Send }] : []),
-
+    ...(role === "talent" ? [{ label: "AI CV Review", href: "/talent/ai/cv-review", icon: Sparkles }] : []),
     { label: "Messages", href: "/messages", icon: MessageSquare },
     { label: role === "talent" ? "Earnings" : "Payments", href: `${base}#payments`, icon: Wallet },
     { label: "AI Assistant", href: "/ai-assistant", icon: Bot },

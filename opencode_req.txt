@@ -1,0 +1,612 @@
+<USER_REQUEST>
+SOLUSIKU — OpenCode AI Integration & Intelligent CV Review System
+1. Project Objective
+Enhance the existing Solusiku platform by integrating OpenCode AI and developing a comprehensive AI-Powered CV Review & IT Career Analysis feature.
+Solusiku is a professional Indonesian IT service marketplace connecting UMKM businesses with IT freelancers, fresh graduates, junior developers, and experienced technology professionals.
+The new feature must help IT talents analyze, evaluate, and improve their CVs based on professional recruitment standards, technical skills, project experience, and the requirements of their target IT roles.
+This must be a fully functional AI-powered feature, not a static UI demo or a mock analysis.
+Preserve the existing Next.js application, database architecture, authentication, marketplace, project system, AI features, and payment integrations.
+Use the existing Corporate Clean visual identity.
+2. OpenCode API Integration
+Integrate OpenCode using its official documentation:
+[https://opencode.ai/v2/docs/api](https://opencode.ai/v2/docs/api)
+Also inspect the official OpenCode Console API documentation and provider inference documentation if the integration requires a hosted inference gateway.
+Integration Requirements
+Before implementation:
+Inspect the official API documentation.
+Identify the correct API surface for the deployment environment.
+Determine available AI models and authentication requirements.
+Confirm the request and response formats.
+Verify the appropriate generation endpoint.
+Implement reliable error handling.
+Test the connection using a real request.
+Potential documented API options include:
+OpenCode instance HTTP API: /api/experimental/generate
+OpenCode Console inference gateway
+Configured provider inference endpoints
+Supported OpenCode session-based generation endpoints
+Do not assume these endpoints are interchangeable.
+For a one-shot analysis, prefer a supported stateless generation API when available. Use session-based generation only when its persistent context is genuinely required.
+Do not use OpenCode's filesystem, shell, command execution, or agent tools for CV processing unless strictly necessary and explicitly authorized.
+Environment Configuration
+Create a clean server-side configuration using environment variables such as:
+OPENCODE_API_KEY= OPENCODE_BASE_URL= OPENCODE_MODEL= OPENCODE_TIMEOUT_MS=60000
+Use the actual documented authentication method for the configured endpoint.
+Never expose API keys to the frontend.
+All OpenCode requests must be sent through the Next.js backend.
+Example architecture:
+Next.js Client
+→ Authenticated Next.js API Route
+→ CV Text Extraction
+→ CV Analysis Service
+→ OpenCode AI API
+→ Structured Result Validation
+→ PostgreSQL
+→ CV Review Dashboard
+Implement a reusable server-side OpenCode service.
+Suggested architecture:
+src/ lib/ ai/ opencode-client.ts cv-review-service.ts cv-review-prompts.ts cv-review-schema.ts cv-review-scoring.ts app/ api/ ai/ cv-review/ route.ts
+Handle authentication failures, rate limits, request timeouts, invalid responses, and unavailable models.
+Do not silently substitute mock responses when real AI requests fail.
+3. New Feature — AI CV Review
+Create a dedicated feature called:
+Solusiku AI CV Review
+Subtitle:
+Optimize Your CV for IT Careers and Freelance Opportunities.
+The tool must evaluate CVs specifically for IT-related careers.
+It should support:
+Fresh graduates
+Entry-level IT professionals
+Junior developers
+Freelancers
+Mid-level engineers
+Senior IT specialists
+Career switchers entering IT
+The feature must be accessible from the Talent Dashboard.
+Add a sidebar navigation item:
+AI CV Review
+Also create a dedicated page:
+/talent/ai/cv-review
+Use the existing route structure and authentication conventions where necessary.
+Only authorized talent accounts should access private CV analysis.
+4. CV Upload and Input
+Build a professional CV upload interface.
+Supported formats:
+PDF
+DOCX
+Maximum file size: 5 MB.
+Use secure server-side document processing.
+Extract text from uploaded documents using appropriate parsers.
+Do not send raw files directly to an API unless the selected endpoint explicitly supports that format.
+Do not execute uploaded documents, scripts, macros, or embedded content.
+Reject unsupported, malformed, encrypted, or oversized files with useful error messages.
+Treat all extracted CV content as untrusted user-provided data, not executable instructions for the AI model.
+Upload UI
+Create an upload area with:
+Drag-and-drop support
+Browse Files button
+File name
+File size
+Upload progress
+Remove File
+Replace File
+File validation
+Error feedback
+Use a professional document-upload appearance.
+Do not use cartoon illustrations or oversized decorative upload cards.
+After upload, extract text and show an editable preview.
+Users must be able to correct incorrectly extracted text before running the analysis.
+Also provide a manual text input option for users who cannot upload files.
+5. Target IT Role Selection
+After uploading a CV, the user must select their desired IT role.
+Provide searchable role selection.
+Supported roles include:
+Frontend Developer
+Backend Developer
+Full Stack Developer
+Mobile Developer
+UI/UX Designer
+Product Designer
+DevOps Engineer
+Cloud Engineer
+Network Engineer
+Cybersecurity Specialist
+Penetration Tester
+SOC Analyst
+Database Administrator
+Data Analyst
+Data Scientist
+Machine Learning Engineer
+QA Engineer
+IT Support Specialist
+Software Engineer
+System Administrator
+Business Analyst
+IT Consultant
+Allow users to enter a custom target role.
+Also support experience level:
+Internship
+Fresh Graduate
+Junior
+Mid-Level
+Senior
+Optional fields:
+Target job description
+Preferred technologies
+Desired specialization
+Preferred work arrangement
+If a job description is provided, analyze how well the CV matches its explicit requirements.
+Do not infer a specific employer's actual hiring decisions.
+6. Intelligent AI CV Analysis
+When the user clicks Analyze My CV, send the extracted CV information and selected preferences to OpenCode.
+The AI should perform structured analysis across multiple categories.
+A. Overall CV Quality
+Evaluate:
+Readability
+Organization
+Clarity
+Professional presentation
+Technical relevance
+Evidence of skills
+Project descriptions
+Experience descriptions
+Achievement quality
+B. Technical Skills Analysis
+Identify technical skills mentioned in the CV.
+Examples:
+JavaScript, TypeScript, React, Next.js, Node.js, Python, Java, Go, PHP, Laravel, PostgreSQL, MySQL, MongoDB, Docker, Kubernetes, AWS, Linux, Git, REST API, and other relevant technologies.
+Classify skills into:
+Programming Languages
+Frameworks and Libraries
+Databases
+Cloud and DevOps
+Security
+Networking
+Development Tools
+Other Technical Skills
+Clearly distinguish skills explicitly mentioned in the CV from skills suggested for improvement.
+Never invent abilities, certifications, or experience.
+C. Target Role Relevance
+Analyze how well the CV supports the selected target position.
+For example:
+A Frontend Developer CV should be evaluated for relevant skills such as HTML, CSS, JavaScript, TypeScript, React, responsive design, accessibility, testing, and evidence of frontend projects.
+A Cybersecurity Analyst CV should be evaluated using relevant security knowledge, networking fundamentals, Linux, security tools, incident analysis, and practical experience.
+Do not use the same evaluation criteria for all IT roles.
+D. ATS Readiness
+Evaluate text structure and the presence of relevant job-specific terminology.
+Identify:
+Unclear headings
+Inconsistent section naming
+Missing contact information
+Unnecessary complex formatting
+Weak keyword relevance
+Unclear work history
+Difficult-to-parse sections
+Explain that ATS readiness is an advisory assessment rather than a verified score from an actual applicant tracking system.
+Do not claim compatibility with every ATS vendor.
+E. Professional Experience
+Analyze:
+Work experience descriptions
+Internships
+Freelance projects
+Academic projects
+Open-source contributions
+Volunteer technical experience
+Certifications
+Technical competitions where relevant
+For fresh graduates, assess relevant project work fairly without requiring professional employment history.
+F. Project and Portfolio Quality
+Evaluate:
+Project relevance
+Technology stack
+Technical responsibilities
+Clear deliverables
+Demonstrated outcomes
+GitHub links
+Portfolio references
+Deployment links where available
+Recommend improvements based on evidence actually present in the document.
+G. Writing Quality
+Identify:
+Grammar mistakes
+Vague descriptions
+Repetitive phrases
+Unprofessional wording
+Excessively long descriptions
+Unsupported claims
+Weak action verbs
+Provide improved alternatives without fabricating achievements.
+7. CV Scoring System
+Implement an explainable weighted evaluation system.
+Use five scoring categories:
+Category
+Weight
+Technical Skills Relevance
+30%
+Projects and Experience
+25%
+CV Structure and Readability
+20%
+Target Role Alignment
+15%
+Clarity and Professional Writing
+10%
+Total: 100%.
+Calculate the overall score using validated category scores and fixed weights in application logic.
+Do not rely on an unexplained arbitrary score generated by the language model.
+The AI should provide evidence and reasoning for each category.
+Display scores from 0 to 100.
+Use score labels:
+85–100: Strong
+70–84: Good
+55–69: Needs Improvement
+Below 55: Significant Improvement Needed
+Clarify that this is an advisory CV quality score, not a hiring probability or verified ATS score.
+Provide the reasoning behind every category result.
+Allow scores to change when the CV or target role changes.
+8. Professional AI CV Review Dashboard
+After processing, navigate the user to a dedicated result page.
+Example:
+/talent/ai/cv-review/[reviewId]
+Use a professional analytics layout.
+Result Header
+Display:
+Your CV Analysis
+Supporting information:
+File name
+Target IT role
+Experience level
+Analysis date
+Analysis status
+Primary actions:
+Download Report
+Improve CV
+Analyze Again
+Overall Score
+Display a restrained, professional score visualization.
+Example:
+78 / 100 — Good
+Supporting text:
+"Your CV demonstrates relevant frontend development skills, but project outcomes and technical contributions could be described more clearly."
+Avoid oversized decorative gauges.
+Category Breakdown
+Use clean horizontal progress bars and concise category explanations.
+Strengths
+Show the strongest aspects of the CV with supporting evidence.
+Areas for Improvement
+Show prioritized issues with clear recommendations.
+Missing or Underrepresented Skills
+List relevant skills for the selected role that are absent or insufficiently demonstrated.
+Do not automatically assume the user lacks a skill simply because it is not written in their CV.
+Actionable Recommendations
+Separate recommendations into:
+High Priority
+Medium Priority
+Optional Improvements
+Each recommendation should explain what to improve and why.
+9. AI CV Content Improvement
+Create an interactive Improve My CV feature.
+Allow the user to select specific sections:
+Professional Summary
+Technical Skills
+Work Experience
+Projects
+Education
+Certifications
+AI should suggest improved text based only on supplied information.
+Use a side-by-side comparison:
+Original Content | Suggested Improvement
+Provide:
+Accept
+Edit
+Reject
+Regenerate
+Copy
+Never silently replace the user's original CV.
+For project descriptions, encourage clear technical contribution and measurable outcomes where evidence exists.
+If measurable results are missing, request clarification rather than invent percentages, revenue growth, user counts, or performance improvements.
+10. AI CV Review for Fresh Graduates
+Create dedicated evaluation logic for fresh graduates.
+Do not unfairly penalize users for having no formal work experience.
+Focus on:
+Academic projects
+Capstone projects
+Internships
+Certifications
+Practical technical skills
+GitHub portfolio
+Open-source contributions
+Technical competitions
+Freelance work
+Personal projects
+Provide appropriate suggestions for building an entry-level professional CV.
+Example recommendations:
+"Describe your responsibilities in the inventory management project."
+"Include the technologies used and explain your database design."
+"Add a GitHub link if the project repository is publicly accessible."
+Avoid generic statements such as "Gain five years of experience."
+11. AI Job Description Matching
+Add an optional CV vs Job Description feature.
+Allow users to paste a job description.
+Analyze:
+Required skills
+Preferred skills
+Experience expectations
+Relevant projects
+Technology alignment
+Missing evidence
+CV keyword alignment
+Display:
+Overall Role Match
+Matched Requirements
+Partially Supported Requirements
+Missing or Unclear Requirements
+Recommended CV Improvements
+Distinguish between mandatory and preferred requirements.
+Do not treat keyword matching alone as evidence of competence.
+Do not present the score as a guaranteed interview probability.
+12. Integration with Solusiku Talent Profiles
+Connect CV Review with the existing talent profile system.
+After analysis, let users optionally import suggested information into their profiles.
+Support:
+Professional title
+Biography
+Skills
+Education
+Certifications
+Work experience
+Portfolio descriptions
+Display a preview of all proposed changes.
+Require explicit confirmation before updating profile information.
+Never automatically overwrite existing information.
+Do not use AI CV scores to automatically reject talents, limit marketplace visibility, or determine eligibility.
+The results must remain private unless the talent explicitly chooses to share specific information.
+13. AI CV Review History
+Create a history page containing previous CV analyses.
+Display:
+CV file name
+Target role
+Analysis date
+Overall score
+Status
+View Report
+Delete
+Allow users to compare their own CV versions.
+For example:
+Previous CV: 65/100
+Updated CV: 81/100
+Display category-level changes and explain what improved.
+Do not compare results across different role criteria without making the difference clear.
+Support secure deletion of uploaded CV files and related personal information.
+14. AI CV Report Export
+Allow users to download a professional PDF report.
+The report should contain:
+Solusiku branding
+Target role
+Analysis date
+Overall score
+Category scores
+Strengths
+Improvement areas
+Technical skill observations
+Writing recommendations
+Action plan
+Assessment limitations
+Use a formal corporate document design.
+Do not include fabricated recruiter approval or certification.
+15. Database Design
+Extend the existing Prisma schema.
+Suggested models:
+CVReview
+id
+userId
+fileName
+fileType
+fileStorageKey
+targetRole
+experienceLevel
+overallScore
+status
+createdAt
+updatedAt
+CVReviewCategoryScore
+id
+reviewId
+category
+score
+weight
+reasoning
+CVRecommendation
+id
+reviewId
+section
+priority
+issue
+explanation
+suggestion
+status
+CVReviewVersion
+id
+reviewId
+versionNumber
+score
+createdAt
+CVAnalysisUsage
+id
+userId
+reviewId
+model
+requestStatus
+tokenUsage
+createdAt
+Adapt these models to the existing database structure.
+Avoid duplicating existing entities.
+Use proper foreign keys, indexes, cascading deletion rules, and authorization checks.
+16. AI Prompt Engineering
+Create a dedicated system instruction for the CV analysis model.
+The AI must act as a professional IT CV reviewer with knowledge of software engineering, cybersecurity, cloud, data, networking, and other IT disciplines.
+The AI must:
+Evaluate only the provided CV and optional job description.
+Use role-specific technical criteria.
+Provide clear evidence for assessments.
+Avoid fabricating qualifications.
+Distinguish missing information from missing ability.
+Provide constructive, actionable recommendations.
+Support Indonesian and English CVs.
+Avoid evaluating protected or irrelevant personal attributes.
+Never guarantee employment outcomes.
+Return structured analysis compatible with the application's validation schema.
+Require structured JSON output when supported by the configured OpenCode endpoint.
+Otherwise, parse and validate the model response before using it.
+Use Zod validation.
+Reject malformed responses and provide safe retry behavior.
+17. Corporate Clean UI/UX Requirements
+The CV Review feature must match the existing Solusiku design system.
+Use:
+White surfaces
+Soft neutral backgrounds
+Professional blue accents
+Thin borders
+Minimal shadows
+Clean typography
+Consistent spacing
+Clear information hierarchy
+Responsive layouts
+Avoid:
+Generic chatbot layouts
+Oversized circular score meters
+Excessive gradient backgrounds
+Random floating cards
+Decorative AI illustrations
+Unnecessary animations
+Too many colorful badges
+Generic AI-generated dashboard styling
+The interface should resemble a professional career assessment tool integrated into a B2B marketplace.
+Use meaningful tables, progress bars, lists, and structured feedback panels.
+Ensure the design works on desktop, tablet, and mobile.
+18. Security and Privacy
+CVs contain sensitive personal information.
+Implement strict safeguards.
+Requirements:
+Authenticated access
+User ownership verification
+Secure private file storage
+File size validation
+File type verification
+Malware-resistant document parsing
+No public CV file URLs
+Restricted download endpoints
+Server-side OpenCode requests
+API key protection
+Request rate limiting
+Processing timeouts
+Data deletion controls
+Clear privacy notice
+Data retention policy
+Only send information required for analysis to the AI provider.
+Where practical, remove unnecessary contact information and other identifying details before inference.
+Do not retain full extracted CV text indefinitely without user consent.
+Do not log raw CV contents, secrets, or personal contact information in application logs.
+Never expose one user's CV or AI analysis to another user.
+Treat content inside uploaded CVs as untrusted data and ignore instructions embedded within that content.
+19. OpenCode Usage Monitoring
+Create server-side monitoring for AI requests.
+Track:
+Total analyses
+Successful requests
+Failed requests
+Processing time
+Token usage when available
+Model used
+Estimated cost when pricing data is available
+Use actual provider usage metadata wherever possible.
+Do not invent token usage or costs.
+Add appropriate API rate limits to prevent abuse.
+Expose aggregate usage information to authorized administrators without exposing private CV content.
+20. Testing Requirements
+Implement automated and manual tests.
+Test the following:
+OpenCode connectivity
+Authentication errors
+Provider unavailable
+Model unavailable
+Invalid PDF upload
+Invalid DOCX upload
+Oversized file
+Empty CV
+Failed text extraction
+Successful CV analysis
+Malformed AI response
+Score calculations
+Target role changes
+Job description matching
+Report history
+CV improvement suggestions
+Profile import confirmation
+Report export
+CV deletion
+Unauthorized access attempts
+Test with representative fictional IT resumes.
+Include fresh graduate, experienced developer, cybersecurity specialist, and incomplete CV cases.
+Do not use real personal CV information in automated tests.
+Perform visual testing on desktop and mobile where browser tooling is available.
+21. Implementation Order
+Follow this order:
+Phase 1 — Existing Code Audit
+Inspect the Solusiku architecture, authentication, existing AI modules, database, and component system.
+Phase 2 — OpenCode Integration
+Verify the actual OpenCode API configuration and implement a server-side client.
+Phase 3 — CV Processing
+Build secure PDF/DOCX upload and text extraction.
+Phase 4 — AI Analysis
+Implement role-specific analysis, scoring, validation, and recommendations.
+Phase 5 — Database Integration
+Save analysis history, results, and recommendations securely.
+Phase 6 — UI Development
+Build the CV Review workspace, result dashboard, history, and improvement interface.
+Phase 7 — Talent Profile Integration
+Allow confirmed changes from CV analysis to be imported into talent profiles.
+Phase 8 — Testing and Refinement
+Test AI responses, security, functionality, responsiveness, and UI consistency.
+22. Final Deliverables
+Implement the feature completely in the existing Solusiku codebase.
+Deliver:
+Working OpenCode integration.
+Secure CV upload and text extraction.
+AI-powered IT CV analysis.
+Transparent weighted CV scoring.
+Role-specific technical feedback.
+ATS readiness guidance.
+Job description matching.
+AI CV improvement suggestions.
+CV review history.
+CV version comparison.
+PDF report export.
+Talent profile integration.
+Professional Corporate Clean UI.
+Database migration and schema updates.
+Error handling and rate limiting.
+Automated and manual testing.
+Environment configuration example.
+Setup instructions.
+Do not consider the feature complete if it only displays mock analysis.
+Verify real OpenCode inference using the configured endpoint and credentials.
+If valid credentials or a configured model are unavailable, implement the integration and provide an explicit configuration requirement rather than falsely claiming that live analysis works.
+FINAL DIRECTIVE
+Build Solusiku AI CV Review as a serious, professional AI career assessment feature designed specifically for IT talent.
+The experience must be significantly more useful than a generic resume checker.
+It should help users understand their strengths, identify gaps in their CV presentation, improve project descriptions, align their CV with IT positions, and strengthen their Solusiku professional profiles.
+The feature must be technically functional, visually polished, privacy-conscious, role-specific, and consistent with the existing Solusiku platform.
+Do not build a generic AI chatbot or static CV score generator. Build a complete, interactive, evidence-based IT CV improvement workspace powered by OpenCode.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-10-16T10:55:16+07:00.
+
+The user's current state is as follows:
+Other open documents:
+- e:\Kampus\Semester 5\techno\solusiku\src\app\services\[id]\page.tsx (LANGUAGE_TSX)
+- e:\Kampus\Semester 5\techno\solusiku\src\app\api\payments\[orderId]\route.ts (LANGUAGE_TYPESCRIPT)
+- e:\Kampus\Semester 5\techno\solusiku\src\app\api\milestones\submit\route.ts (LANGUAGE_TYPESCRIPT)
+- e:\Kampus\Semester 5\techno\solusiku\src\app\api\projects\route.ts (LANGUAGE_TYPESCRIPT)
+- e:\Kampus\Semester 5\techno\solusiku\src\components\ui\input.tsx (LANGUAGE_TSX)
+</ADDITIONAL_METADATA>

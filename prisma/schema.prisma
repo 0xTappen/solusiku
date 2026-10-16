@@ -63,6 +63,10 @@ model User {
   aiInteractions AIInteraction[]
   auditLogs      AuditLog[]
 
+  // CV Reviews & Career Analysis
+  cvReviews        CVReview[]
+  cvAnalysisUsages CVAnalysisUsage[]
+
   @@index([role])
   @@index([email])
 }
@@ -495,3 +499,109 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([action])
 }
+
+// ----------------------------------------------------
+// CV REVIEW & AI CAREER ANALYSIS
+// ----------------------------------------------------
+
+model CVReview {
+  id                   String                  @id @default(cuid())
+  userId               String
+  user                 User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName             String?
+  fileType             String?                 // PDF, DOCX, MANUAL
+  fileStorageKey       String?
+  targetRole           String
+  experienceLevel      String                  // FRESH_GRAD, JUNIOR, MID, SENIOR, LEAD
+  specialization       String?
+  workArrangement      String?                 // REMOTE, HYBRID, ONSITE, ANY
+  targetJobDescription String?
+  extractedText        String?
+  overallScore         Float                   @default(0)
+  scoreLabel           String                  @default("Needs Improvement") // Strong, Good, Needs Improvement, Significant Improvement Needed
+  summaryFeedback      String?
+  atsReadinessScore    Float?                  @default(0)
+  atsIssues            String?                 // JSON string of findings
+  roleRelevanceData    String?                 // JSON string of matched / missing skills
+  freshGradHighlights  String?                 // JSON string of academic & project signals
+  rawAnalysis          String?                 // Complete JSON response from OpenCode
+  status               String                  @default("COMPLETED") // PENDING, PROCESSING, COMPLETED, FAILED
+  errorMessage         String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  categoryScores       CVReviewCategoryScore[]
+  recommendations      CVRecommendation[]
+  versions             CVReviewVersion[]
+  usages               CVAnalysisUsage[]
+
+  @@index([userId])
+  @@index([targetRole])
+  @@index([createdAt])
+}
+
+model CVReviewCategoryScore {
+  id        String   @id @default(cuid())
+  reviewId  String
+  review    CVReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  category  String   // TECHNICAL_SKILLS, PROJECTS_EXPERIENCE, STRUCTURE_READABILITY, ROLE_ALIGNMENT, WRITING_CLARITY
+  score     Float    @default(0)
+  weight    Float    @default(0.2)
+  reasoning String?
+  findings  String?  // JSON string array of strengths/weaknesses
+  createdAt DateTime @default(now())
+
+  @@index([reviewId])
+  @@index([category])
+}
+
+model CVRecommendation {
+  id              String   @id @default(cuid())
+  reviewId        String
+  review          CVReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  section         String   // Summary, Skills, Experience, Projects, Education, Certifications
+  priority        String   @default("MEDIUM") // HIGH, MEDIUM, LOW
+  issue           String
+  explanation     String
+  suggestion      String
+  originalSnippet String?
+  improvedSnippet String?
+  status          String   @default("PENDING") // PENDING, ACCEPTED, EDITED, REJECTED
+  createdAt       DateTime @default(now())
+
+  @@index([reviewId])
+  @@index([priority])
+}
+
+model CVReviewVersion {
+  id             String   @id @default(cuid())
+  reviewId       String
+  review         CVReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  versionNumber  Int      @default(1)
+  score          Float    @default(0)
+  scoreLabel     String?
+  changesSummary String?
+  snapshot       String?  // JSON snapshot of categories and recommendations
+  createdAt      DateTime @default(now())
+
+  @@index([reviewId])
+}
+
+model CVAnalysisUsage {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewId      String?
+  review        CVReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  model         String
+  requestStatus String    // SUCCESS, FAILED, TIMEOUT
+  tokenUsage    Int       @default(0)
+  latencyMs     Int       @default(0)
+  errorMessage  String?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([reviewId])
+  @@index([requestStatus])
+}
+

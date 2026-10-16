@@ -9,7 +9,7 @@ import { CommandPalette } from "./command-palette";
 type AuthUser = { name: string; role: "CLIENT" | "TALENT" | "ADMIN" };
 const publicLinks = [
   ["/talents", "Find Talent"], ["/services", "IT Services"], ["/projects", "Projects"],
-  ["/#how-it-works", "How It Works"], ["/#for-business", "For UMKM"], ["/#for-talent", "For Talent"],
+  ["/#how-it-works", "How It Works"], ["/businesses", "Businesses"], ["/#for-talent", "For Talent"],
 ];
 
 export function Navbar() {
@@ -42,7 +42,7 @@ export function Navbar() {
     } catch { setLogoutError("Tidak dapat keluar. Coba lagi."); }
   }
   const dashboard = `/dashboard/${user?.role.toLowerCase() ?? "client"}`;
-  const links = user ? [[dashboard, "Overview"], ["/projects", "Projects"], ["/talents", "Talent"], ["/ai-assistant", "AI Assistant"]] : publicLinks;
+  const links = user ? [[dashboard, "Overview"], ["/projects", "Projects"], ["/talents", "Talent"], ["/businesses", "Businesses"], ["/ai-assistant", "AI Assistant"]] : publicLinks;
   return <header className="corporate-navbar">
     <div className="corporate-nav-inner">
       <Link href="/" aria-label="Solusiku beranda" className="corporate-brand"><span aria-hidden="true">S</span>Solusiku</Link>
