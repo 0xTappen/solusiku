@@ -229,7 +229,7 @@ export default async function BusinessesPage({
                   key={b.id}
                   className="border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-xs transition-all flex flex-col justify-between"
                 >
-                  <CardContent className="p-5 flex flex-col justify-between h-full">
+                  <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -284,7 +284,7 @@ export default async function BusinessesPage({
                       </p>
                     </div>
 
-                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                       {b.website ? (
                         <a
                           href={b.website.startsWith("http") ? b.website : `https://${b.website}`}
