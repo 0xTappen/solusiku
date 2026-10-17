@@ -3,6 +3,7 @@ import "./globals.css";
 import "./saas.css";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { AIConsultantWidget } from "@/components/ai-consultant-widget";
 
 export const metadata: Metadata = {
   title: {
@@ -55,6 +56,7 @@ export default function RootLayout({
         <Navbar />
         <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
         <Footer />
+        <AIConsultantWidget />
       </body>
     </html>
   );

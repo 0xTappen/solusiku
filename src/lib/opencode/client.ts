@@ -1,8 +1,5 @@
-/**
- * Official OpenCode AI Backend Client
- * Connects to OpenCode API (e.g. http://localhost:4096 or hosted OpenCode deployment)
- * Endpoint: POST /api/experimental/generate
- */
+import { generateWithGemini, isGeminiConfigured } from "../gemini";
+
 
 export interface OpenCodeConfig {
   apiUrl: string;
@@ -101,6 +98,18 @@ export async function checkOpenCodeHealth(): Promise<OpenCodeHealthResult> {
       serverInfo: data,
     };
   } catch (error: any) {
+    if (isGeminiConfigured()) {
+      return {
+        isHealthy: true,
+        apiUrl: "Google Gemini AI (" + (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite") + ")",
+        serverInfo: {
+          provider: "Google Gemini",
+          model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+          status: "ready",
+        },
+      };
+    }
+
     const isAbort = error.name === "AbortError";
     const msg = isAbort
       ? `Koneksi ke OpenCode di ${config.apiUrl} melebihi batas waktu (timeout). Pastikan OpenCode server aktif.`
@@ -165,6 +174,23 @@ export async function generateWithOpenCode(
       signal: controller.signal,
     }).finally(() => clearTimeout(timer));
   } catch (err: any) {
+    // If OpenCode is offline, automatically use Google Gemini fallback
+    if (isGeminiConfigured()) {
+      try {
+        const geminiRes = await generateWithGemini(prompt, { json: true, timeoutMs });
+        const latencyMs = Date.now() - startTime;
+        const estimatedTokens = Math.ceil((prompt.length + geminiRes.text.length) / 4);
+        return {
+          text: geminiRes.text,
+          latencyMs,
+          tokenUsage: estimatedTokens,
+          modelUsed: `Google Gemini (${geminiRes.model})`,
+        };
+      } catch (geminiErr: any) {
+        console.warn("Gemini fallback in OpenCode client failed:", geminiErr);
+      }
+    }
+
     const latencyMs = Date.now() - startTime;
     if (err.name === "AbortError") {
       throw new OpenCodeError(

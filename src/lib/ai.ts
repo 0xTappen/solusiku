@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { generateWithGemini, isGeminiConfigured } from "./gemini";
 
 export interface ProjectBriefOutput {
   title: string;
@@ -32,6 +33,49 @@ export async function generateProjectBrief(
   businessType?: string,
   targetBudget?: string
 ): Promise<ProjectBriefOutput> {
+  // 1. Google Gemini (Economical, fast flash-lite model)
+  if (isGeminiConfigured()) {
+    try {
+      const prompt = `Kebutuhan UMKM: "${rawProblem}". Jenis Usaha: "${businessType || "UMKM Umum"}". Estimasi Budget Pengguna: "${targetBudget || "Belum ditentukan"}".`;
+      const systemInstruction = `Anda adalah konsultan IT senior untuk UMKM Indonesia di platform Solusiku.
+Tugas Anda adalah mengubah kebutuhan bisnis UMKM yang seringkali awam/sederhana menjadi Project Brief yang terstruktur, profesional, dan realistis untuk dikerjakan talenta IT (freelancer/junior dev).
+Balas HANYA dalam format JSON valid tanpa tanda markdown (seperti \`\`\`json) dengan schema:
+{
+  "title": "Judul Project yang jelas dan menarik",
+  "category": "Web Development" | "Mobile App" | "UI/UX Design" | "Network & Server" | "Cybersecurity" | "IT Support",
+  "description": "Deskripsi terstruktur mencakup: 1. Latar Belakang & Tujuan, 2. Ruang Lingkup Pekerjaan (Scope), 3. Fitur Utama & Deliverables, 4. Kriteria Penerimaan (Acceptance Criteria)",
+  "budgetMin": 1500000,
+  "budgetMax": 4000000,
+  "complexityLevel": "ENTRY" | "INTERMEDIATE" | "EXPERT",
+  "estimatedDuration": "2-3 Minggu",
+  "suggestedStack": ["React", "Node.js", "Tailwind CSS"],
+  "aiSummary": "Ringkasan 2 kalimat tentang esensi project dan rekomendasi untuk UMKM."
+}`;
+
+      const res = await generateWithGemini(prompt, {
+        json: true,
+        systemInstruction,
+        temperature: 0.7,
+      });
+
+      const parsed = JSON.parse(res.text);
+      return {
+        title: parsed.title || "Proyek Pengembangan IT UMKM",
+        category: parsed.category || "Web Development",
+        description: parsed.description || rawProblem,
+        budgetMin: Number(parsed.budgetMin) || 1500000,
+        budgetMax: Number(parsed.budgetMax) || 3500000,
+        complexityLevel: parsed.complexityLevel || "INTERMEDIATE",
+        estimatedDuration: parsed.estimatedDuration || "2-4 Minggu",
+        suggestedStack: Array.isArray(parsed.suggestedStack) ? parsed.suggestedStack : ["Next.js", "PostgreSQL"],
+        aiSummary: parsed.aiSummary || "Brief siap direview dan dipublikasikan.",
+      };
+    } catch (err) {
+      console.warn("Gemini API brief generation failed or timed out, falling back:", err);
+    }
+  }
+
+  // 2. OpenAI Fallback
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (apiKey && apiKey.startsWith("sk-")) {
@@ -191,6 +235,41 @@ export async function generateTalentProposal(
   talentTitle: string,
   talentSkills: string[]
 ): Promise<ProposalAssistantOutput> {
+  // 1. Google Gemini (Economical, fast flash-lite model)
+  if (isGeminiConfigured()) {
+    try {
+      const prompt = `Project: "${projectTitle}".
+Deskripsi: "${projectDescription.slice(0, 500)}".
+Talenta: "${talentName}", Peran: "${talentTitle}".
+Keahlian: ${talentSkills.join(", ")}.`;
+
+      const systemInstruction = `Anda adalah asisten karier IT untuk freelancer/talenta di Solusiku.
+Tugas Anda adalah membantu talenta menyusun proposal/bidding yang profesional, persuasif, solutif, dan ramah untuk UMKM.
+Balas HANYA dalam format JSON valid:
+{
+  "coverLetter": "Surat penawaran profesional, menjelaskan pendekatan teknis, portofolio relevan, dan komitmen waktu.",
+  "proposedBudget": 2500000,
+  "proposedDuration": "14 Hari",
+  "milestonesPlan": [
+    { "title": "Fase 1: Wireframe & Arsitektur Database", "description": "Desain skema dan mockup awal", "amountPercentage": 30, "estimatedDays": 4 },
+    { "title": "Fase 2: Implementasi Fitur Utama", "description": "Pengerjaan core system dan integrasi", "amountPercentage": 50, "estimatedDays": 7 },
+    { "title": "Fase 3: Testing & Serah Terima", "description": "Testing, deploy, dan panduan penggunaan", "amountPercentage": 20, "estimatedDays": 3 }
+  ]
+}`;
+
+      const res = await generateWithGemini(prompt, {
+        json: true,
+        systemInstruction,
+        temperature: 0.7,
+      });
+
+      return JSON.parse(res.text);
+    } catch (err) {
+      console.warn("Gemini API proposal generation failed, falling back:", err);
+    }
+  }
+
+  // 2. OpenAI Fallback
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (apiKey && apiKey.startsWith("sk-")) {
