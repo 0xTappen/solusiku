@@ -43,6 +43,15 @@ export async function createMilestonePayment(
     throw new Error("Anda tidak memiliki akses untuk membayar milestone ini");
   }
 
+  if (milestone.status !== "PENDING" || milestone.contract.status !== "ACTIVE") {
+    throw new Error("Milestone ini tidak dapat dibayar pada status saat ini.");
+  }
+  if (preferredGateway !== "MIDTRANS" || !process.env.MIDTRANS_SERVER_KEY || process.env.MIDTRANS_SERVER_KEY.includes("Demo")) {
+    throw new Error("Pembayaran Midtrans belum tersedia.");
+  }
+  if (!Number.isSafeInteger(milestone.amount) || milestone.amount <= 0) {
+    throw new Error("Nominal milestone tidak valid.");
+  }
   const amount = milestone.amount;
   const platformFee = Math.round(amount * PLATFORM_FEE_PERCENT);
   const talentEarnings = amount - platformFee;
@@ -78,7 +87,8 @@ export async function createMilestonePayment(
   if (hasRealMidtrans && preferredGateway === "MIDTRANS") {
     try {
       const authHeader = Buffer.from(`${midtransServerKey}:`).toString("base64");
-      const midtransRes = await fetch("https://app.sandbox.midtrans.com/snap/v1/transactions", {
+      const midtransRes = await fetch(process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://app.midtrans.com/snap/v1/transactions" : "https://app.sandbox.midtrans.com/snap/v1/transactions", {
+        signal: AbortSignal.timeout(20000),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -105,14 +115,20 @@ export async function createMilestonePayment(
         }),
       });
 
+      if (!midtransRes.ok) throw new Error("Midtrans menolak permintaan checkout.");
       if (midtransRes.ok) {
         const snapData = await midtransRes.json();
+        const expectedHost = process.env.MIDTRANS_IS_PRODUCTION === "true" ? "app.midtrans.com" : "app.sandbox.midtrans.com";
+        if (typeof snapData.token !== "string" || typeof snapData.redirect_url !== "string" || new URL(snapData.redirect_url).hostname !== expectedHost || new URL(snapData.redirect_url).protocol !== "https:") {
+          throw new Error("Respons checkout Midtrans tidak valid.");
+        }
         snapToken = snapData.token;
         paymentUrl = snapData.redirect_url;
         gatewayUsed = "MIDTRANS";
       }
-    } catch (err) {
-      console.warn("Midtrans API call failed, falling back to Solusiku Payment Simulator:", err);
+    } catch {
+      await prisma.transaction.update({ where: { id: transaction.id }, data: { status: "FAILED" } });
+      throw new Error("Checkout Midtrans gagal dibuat. Silakan coba lagi.");
     }
   }
 

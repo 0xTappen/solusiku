@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { generateChatWithGemini, isGeminiConfigured } from "@/lib/gemini";
 
@@ -60,6 +61,10 @@ Catatan: Jika pertanyaan user bukan mengenai estimasi harga (misalnya tips negos
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: "Silakan login untuk menggunakan konsultasi AI." }, { status: 401 });
+    }
     const body = (await req.json()) as ChatPayload;
     const { messages = [], rolePerspective = "all", category } = body;
 

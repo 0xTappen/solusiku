@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import styles from "./review.module.css";
 import { useRouter } from "next/navigation";
 import {
   Sparkles,
@@ -11,16 +12,11 @@ import {
   AlertCircle,
   ArrowRight,
   Clock,
-  Briefcase,
-  Layers,
   ShieldCheck,
-  Cpu,
   Trash2,
   RefreshCw,
-  ExternalLink,
   ChevronRight,
   BarChart3,
-  Award,
 } from "lucide-react";
 
 interface HealthStatus {
@@ -135,6 +131,8 @@ export default function CVReviewStudioPage() {
   }
 
   async function handleFileUpload(selectedFile: File) {
+    setCvText("");
+    setDetectedSections([]);
     setFile(selectedFile);
     setExtractError("");
     setExtracting(true);
@@ -158,8 +156,8 @@ export default function CVReviewStudioPage() {
       if (extracted.metadata?.sectionsDetected) {
         setDetectedSections(extracted.metadata.sectionsDetected);
       }
-    } catch (err: any) {
-      setExtractError(err.message || "Gagal membaca berkas.");
+    } catch (err: unknown) {
+      setExtractError(err instanceof Error ? err.message : "Gagal membaca berkas.");
     } finally {
       setExtracting(false);
     }
@@ -204,11 +202,11 @@ export default function CVReviewStudioPage() {
       setTimeout(() => {
         router.push(`/talent/ai/cv-review/${data.reviewId}`);
       }, 800);
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
       clearTimeout(stepTimer3);
-      setSubmitError(err.message || "Terjadi kesalahan saat memproses review CV.");
+      setSubmitError(err instanceof Error ? err.message : "Terjadi kesalahan saat memproses review CV.");
       setAnalyzing(false);
     }
   }
@@ -238,87 +236,26 @@ export default function CVReviewStudioPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={styles.studio}>
       {/* Header Banner */}
-      <div className="corporate-card bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 rounded-2xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-96 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent pointer-events-none" />
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
-              OpenCode AI Career Engine v1.0
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              AI CV Review & IT Career Analysis
-            </h1>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              Evaluasi komprehensif CV IT Anda berdasarkan standar rekrutmen profesional, kecocokan keahlian teknis, dampak proyek nyata, dan kesiapan sistem ATS.
-            </p>
-          </div>
-
-          {/* OpenCode Service Status Pill */}
-          <div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-xl p-4 min-w-[240px] text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 font-medium flex items-center gap-1.5">
-                <Cpu className="w-4 h-4 text-indigo-400" />
-                OpenCode Service
-              </span>
-              <button
-                onClick={fetchHealth}
-                disabled={checkingHealth}
-                title="Refresh Status"
-                className="text-slate-400 hover:text-white transition"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
-              </button>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  health?.connected ? "bg-emerald-400 animate-pulse" : "bg-rose-400"
-                }`}
-              />
-              <span className="font-semibold text-white">
-                {health?.connected ? "Terhubung & Aktif" : "Offline / Standby"}
-              </span>
-              {health?.latencyMs && (
-                <span className="text-slate-400 ml-auto">{health.latencyMs}ms</span>
-              )}
-            </div>
-            <p className="text-slate-400 text-[11px] truncate">
-              {health?.connected ? "Ready for generation" : health?.message || "Running local daemon"}
-            </p>
-          </div>
+      <header className={styles.hero}>
+        <div>
+          <div className={styles.eyebrow}><Sparkles size={15} /> SOLUSIKU CAREER STUDIO</div>
+          <h1>CV yang lebih kuat.<br />Peluang yang lebih besar.</h1>
+          <p>Temukan bagian yang sudah menonjol dan yang perlu diperbaiki. Dapatkan ulasan CV sesuai posisi yang kamu incar.</p>
         </div>
-      </div>
-
+        {/* OpenCode Service Status Pill */}
+        <div className={styles.status} role="status">
+          <span className={`${styles.dot} ${health?.connected ? styles.online : ""}`} />
+          <span>{checkingHealth ? "Memeriksa layanan AI" : health?.connected ? "AI siap membantu" : "Layanan AI belum tersedia"}</span>
+          <button id="refresh-cv-health" onClick={fetchHealth} disabled={checkingHealth} aria-label="Periksa ulang layanan AI"><RefreshCw size={14} className={checkingHealth ? "animate-spin" : ""} /></button>
+        </div>
+      </header>
       {/* Tabs */}
-      <div className="flex items-center border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab("analyze")}
-          className={`px-5 py-3 text-sm font-semibold border-b-2 flex items-center gap-2 transition ${
-            activeTab === "analyze"
-              ? "border-indigo-600 text-indigo-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          Mulai Evaluasi CV Baru
-        </button>
-        <button
-          onClick={() => setActiveTab("history")}
-          className={`px-5 py-3 text-sm font-semibold border-b-2 flex items-center gap-2 transition ${
-            activeTab === "history"
-              ? "border-indigo-600 text-indigo-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          Riwayat Analisis CV ({history.length})
-        </button>
-      </div>
-
+      <nav className={styles.tabs} aria-label="Navigasi review CV">
+        <button id="cv-analyze-tab" aria-pressed={activeTab === "analyze"} className={activeTab === "analyze" ? styles.activeTab : ""} onClick={() => setActiveTab("analyze")}><FileText size={16} />Review CV</button>
+        <button id="cv-history-tab" aria-pressed={activeTab === "history"} className={activeTab === "history" ? styles.activeTab : ""} onClick={() => setActiveTab("history")}><Clock size={16} />Riwayat{history.length > 0 ? ` (${history.length})` : ""}</button>
+      </nav>
       {/* Tab 1: Analyze */}
       {activeTab === "analyze" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -326,9 +263,9 @@ export default function CVReviewStudioPage() {
           <div className="lg:col-span-8 space-y-6">
             {/* Input Mode Selector */}
             <div className="corporate-card p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className={styles.stepHead}>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">1. Masukkan Dokumen CV</h2>
+                  <h2 className="text-base font-bold text-slate-900">01. Tambahkan CV kamu</h2>
                   <p className="text-xs text-slate-500">Unggah file PDF/Word atau tempelkan teks CV Anda</p>
                 </div>
                 <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium">
@@ -341,7 +278,7 @@ export default function CVReviewStudioPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Upload Berkas
+                    Unggah file
                   </button>
                   <button
                     type="button"
@@ -352,7 +289,7 @@ export default function CVReviewStudioPage() {
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Salin Teks
+                    Tempel teks
                   </button>
                 </div>
               </div>
@@ -375,11 +312,11 @@ export default function CVReviewStudioPage() {
                       e.preventDefault();
                       if (e.dataTransfer.files?.[0]) handleFileUpload(e.dataTransfer.files[0]);
                     }}
-                    className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center gap-3 ${
-                      file
-                        ? "border-indigo-400 bg-indigo-50/30"
-                        : "border-slate-300 hover:border-indigo-500 bg-slate-50/50 hover:bg-slate-50"
-                    }`}
+                    className={styles.upload}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Pilih file CV"
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
                   >
                     <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
                       <Upload className="w-6 h-6" />
@@ -419,9 +356,9 @@ export default function CVReviewStudioPage() {
               )}
 
               {/* Text Preview / Edit Area */}
-              <div className="space-y-2">
+              <div className="space-y-2" hidden={inputMode === "file" && !cvText && !extracting}>
                 <div className="flex items-center justify-between text-xs text-slate-600">
-                  <span className="font-semibold text-slate-700">Teks CV yang Diekstrak & Ditinjau:</span>
+                  <span className="font-semibold text-slate-700">Isi CV</span>
                   <div className="flex items-center gap-3">
                     <span>{cvText.length} karakter</span>
                     <span>~{cvText.split(/\s+/).filter(Boolean).length} kata</span>
@@ -429,6 +366,8 @@ export default function CVReviewStudioPage() {
                 </div>
 
                 <textarea
+                  id="cv-content"
+                  aria-label="Isi CV"
                   value={cvText}
                   onChange={(e) => setCvText(e.target.value)}
                   placeholder="Tempelkan atau tinjau konten CV Anda di sini (Riwayat pendidikan, keahlian teknis, pengalaman proyek, ringkasan profil)..."
@@ -455,7 +394,7 @@ export default function CVReviewStudioPage() {
             {/* Target IT Role & Level Settings */}
             <div className="corporate-card p-6 space-y-6">
               <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-base font-bold text-slate-900">2. Parameter Posisi & Target Karir IT</h2>
+                <h2 className="text-base font-bold text-slate-900">02. Tentukan target karier</h2>
                 <p className="text-xs text-slate-500">
                   Sesuaikan penilaian agar relevan dengan ekspektasi peran yang Anda lamar
                 </p>
@@ -571,8 +510,8 @@ export default function CVReviewStudioPage() {
               <button
                 type="button"
                 onClick={handleAnalyze}
-                disabled={analyzing || !cvText.trim() || cvText.length < 50}
-                className="w-full py-3.5 px-6 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-800 hover:from-indigo-500 hover:to-indigo-700 transition shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                disabled={analyzing || extracting || !cvText.trim() || cvText.length < 50}
+                className={styles.primary}
               >
                 {analyzing ? (
                   <>
@@ -582,7 +521,7 @@ export default function CVReviewStudioPage() {
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Mulai Evaluasi CV dengan OpenCode AI
+                    Analisis CV saya
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -596,10 +535,10 @@ export default function CVReviewStudioPage() {
             <div className="corporate-card p-6 space-y-4">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-600" />
-                Bobot Penilaian Standar Industri
+                Apa yang akan ditinjau?
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Evaluasi dihitung menggunakan matriks pembobotan profesional yang merefleksikan proses screening tech recruiter:
+                Lima aspek untuk membantu kamu melihat kekuatan dan peluang perbaikan CV.
               </p>
 
               <div className="space-y-3 pt-1">

@@ -1,4 +1,6 @@
 import { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { AIConsultationWorkspace } from "@/components/ai-consultation-workspace";
 
 export const metadata: Metadata = {
@@ -7,10 +9,12 @@ export const metadata: Metadata = {
     "Tanya jawab estimasi harga jasa website, aplikasi mobile, desain UI/UX, dan standar tarif freelancer IT di Indonesia bersama AI Consultant Solusiku.",
 };
 
-export default function KonsultasiPage() {
+export default async function KonsultasiPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   return (
     <div className="bg-white">
-      <AIConsultationWorkspace />
+      <AIConsultationWorkspace key={user.id} userId={user.id} />
     </div>
   );
 }

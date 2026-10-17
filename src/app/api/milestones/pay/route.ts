@@ -15,27 +15,37 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { milestoneId, gateway } = body;
 
-    if (!milestoneId) {
+    if (typeof milestoneId !== "string" || !milestoneId.trim()) {
       return NextResponse.json(
         { error: "Milestone ID diperlukan" },
         { status: 400 }
       );
     }
 
+    if (gateway && gateway !== "MIDTRANS") {
+      return NextResponse.json({ error: "Gunakan pembayaran Midtrans." }, { status: 400 });
+    }
+    if (!process.env.MIDTRANS_CLIENT_KEY) {
+      return NextResponse.json({ error: "Konfigurasi popup pembayaran belum tersedia." }, { status: 503 });
+    }
     const result = await createMilestonePayment(
       milestoneId,
       user.id,
-      gateway || "SIMULATOR"
+      "MIDTRANS"
     );
 
     return NextResponse.json({
       success: true,
       payment: result,
+      snap: {
+        clientKey: process.env.MIDTRANS_CLIENT_KEY,
+        scriptUrl: process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://app.midtrans.com/snap/snap.js" : "https://app.sandbox.midtrans.com/snap/snap.js",
+      },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Pay milestone error:", error);
     return NextResponse.json(
-      { error: error?.message || "Gagal memproses pembayaran milestone" },
+      { error: error instanceof Error ? error.message : "Gagal memproses pembayaran milestone" },
       { status: 500 }
     );
   }

@@ -2,7 +2,8 @@
 import { Modal } from "@/components/ui/primitives";
 
 
-import React, { useState } from "react";
+
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatIDR, formatDate } from "@/lib/utils";
 import {
@@ -62,6 +63,8 @@ export function ProjectMilestonesTracker({
   const router = useRouter();
   const [loadingMilestoneId, setLoadingMilestoneId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const paymentBusy = useRef(false);
+
 
   // Modal States
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
@@ -77,22 +80,24 @@ export function ProjectMilestonesTracker({
 
   // 1. Client initiates milestone payment
   const handlePayMilestone = async (milestoneId: string) => {
+    if (paymentBusy.current) return;
+    paymentBusy.current = true;
     setLoadingMilestoneId(milestoneId);
     setActionError("");
     try {
       const res = await fetch("/api/milestones/pay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ milestoneId, gateway: "SIMULATOR" }),
+        body: JSON.stringify({ milestoneId, gateway: "MIDTRANS" }),
       });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Gagal memulai pembayaran milestone");
       }
-      if (data.payment?.paymentUrl) {
-        router.push(data.payment.paymentUrl);
-      }
+      if (!data.payment?.orderId) throw new Error("Checkout tidak tersedia.");
+      router.push(`/checkout/${encodeURIComponent(data.payment.orderId)}`);
     } catch (err: any) {
+      paymentBusy.current = false;
       setActionError(err.message || "Gagal memproses pembayaran");
       setLoadingMilestoneId(null);
     }

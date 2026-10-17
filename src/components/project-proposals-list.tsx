@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { formatIDR, formatDate } from "@/lib/utils";
-import { Star, Clock, CheckCircle2, Loader2, Sparkles, UserCheck } from "lucide-react";
+import { formatIDR } from "@/lib/utils";
+import { Star, Clock, ShieldCheck, Loader2, Sparkles, UserCheck } from "lucide-react";
+import { Modal } from "./ui/primitives";
+import styles from "./proposal-confirmation.module.css";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Card, CardContent } from "./ui/card";
@@ -41,12 +43,13 @@ export function ProjectProposalsList({
   const router = useRouter();
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState<ProposalItem | null>(null);
+  const submitting = useRef(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
   const handleAcceptProposal = async (proposalId: string) => {
-    if (!confirm("Pilih talent ini dan buat kontrak berdasarkan proposal yang diajukan?")) {
-      return;
-    }
+    if (submitting.current) return;
+    submitting.current = true;
 
     setAcceptingId(proposalId);
     setError("");
@@ -63,10 +66,12 @@ export function ProjectProposalsList({
         throw new Error(data.error || "Gagal menyetujui proposal");
       }
 
+      setSelected(null);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan saat menyetujui proposal");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan saat menyetujui proposal");
     } finally {
+      submitting.current = false;
       setAcceptingId(null);
     }
   };
@@ -84,7 +89,7 @@ export function ProjectProposalsList({
 
   return (
     <div className="space-y-4"><section className="corporate-card p-5"><h3 className="font-semibold">Bandingkan proposal</h3><p className="text-xs text-slate-500 mt-2">Pilih hingga tiga proposal. Perbandingan tidak mengubah status penawaran.</p><div className="flex flex-wrap gap-4 my-4">{proposals.map(p=><label key={p.id} className="text-sm flex items-center gap-2"><input type="checkbox" checked={compareIds.includes(p.id)} disabled={!compareIds.includes(p.id)&&compareIds.length>=3} onChange={()=>setCompareIds(ids=>ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])} />{p.talent.name}</label>)}</div>{compareIds.length>0&&<div className="grid md:grid-cols-3 gap-4">{proposals.filter(p=>compareIds.includes(p.id)).map(p=><article key={p.id} className="border border-slate-200 rounded-lg p-4"><h4 className="font-semibold">{p.talent.name}</h4><dl className="text-sm space-y-3 mt-4"><div><dt className="text-xs text-slate-500">Penawaran</dt><dd>{formatIDR(p.proposedBudget)}</dd></div><div><dt className="text-xs text-slate-500">Durasi</dt><dd>{p.proposedDuration}</dd></div><div><dt className="text-xs text-slate-500">Rating</dt><dd>{p.talent.talentProfile?.rating ?? 'Belum tersedia'}</dd></div><div><dt className="text-xs text-slate-500">Keahlian</dt><dd>{p.talent.talentProfile?.skills.map(s=>s.skill.name).join(', ')||'Belum tersedia'}</dd></div></dl><details className="mt-4"><summary className="text-sm cursor-pointer">Pendekatan & pengantar</summary><p className="text-xs whitespace-pre-line mt-3">{p.coverLetter}</p></details></article>)}</div>}</section>
-      {error && (
+      {error && !selected && (
         <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
           {error}
         </div>
@@ -168,8 +173,9 @@ export function ProjectProposalsList({
                 </Link>
 
                 <Button
-                  onClick={() => handleAcceptProposal(prop.id)}
-                  disabled={isAccepting}
+                  id={`select-proposal-${prop.id}`}
+                  onClick={() => { setError(""); setSelected(prop); }}
+                  disabled={acceptingId !== null}
                   size="sm"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5"
                 >
@@ -190,6 +196,18 @@ export function ProjectProposalsList({
           </Card>
         );
       })}
-    </div>
+      <Modal open={selected !== null} onClose={() => { if (!submitting.current) { setSelected(null); setError(""); } }} title="Mulai kerja sama?">
+        {selected && <div className={styles.summary}>
+          <p className={styles.intro}>Periksa kembali penawaran sebelum memilih talenta dan membuat kontrak proyek.</p>
+          <div className={styles.talent}><span className={styles.avatar}>{selected.talent.name.charAt(0)}</span><div><strong>{selected.talent.name}</strong><p>{selected.talent.talentProfile?.title || "IT Specialist"}</p></div></div>
+          <dl className={styles.details}><div><dt>Nilai penawaran</dt><dd>{formatIDR(selected.proposedBudget)}</dd></div><div><dt>Estimasi pengerjaan</dt><dd>{selected.proposedDuration}</dd></div></dl>
+          <p className={styles.note}><ShieldCheck size={16} />Kontrak akan dibuat berdasarkan proposal ini. Pembayaran milestone dilakukan secara terpisah; tidak ada pembayaran pada langkah ini.</p>
+          {error && <p role="alert" className={styles.error}>{error}</p>}
+          <div className={styles.actions}>
+            <button id="cancel-proposal-accept" type="button" className={styles.cancel} disabled={acceptingId !== null} onClick={() => { setSelected(null); setError(""); }}>Batal</button>
+            <button id="confirm-proposal-accept" type="button" className={styles.confirm} disabled={acceptingId !== null} onClick={() => handleAcceptProposal(selected.id)}>{acceptingId ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />}{acceptingId ? "Membuat kontrak…" : "Ya, buat kontrak"}</button>
+          </div>
+        </div>}
+      </Modal>    </div>
   );
 }
