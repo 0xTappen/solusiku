@@ -1,2 +1,5 @@
-import { Skeleton } from "@/components/ui/primitives";
-export default function Loading() {return <div role="status" aria-label="Memuat halaman" className="mx-auto max-w-7xl px-6 py-10 space-y-8"><span className="sr-only">Memuat konten, mohon tunggu.</span><Skeleton className="h-9 max-w-sm" /><Skeleton className="max-w-xl" /><div className="grid gap-6 md:grid-cols-3">{[1,2,3].map(i => <div key={i} className="corporate-card p-6 space-y-5"><Skeleton className="h-12 w-12" /><Skeleton /><Skeleton /><Skeleton className="h-32" /></div>)}</div></div>;}
+import { PageSkeleton } from "@/components/page-skeleton";
+
+export default function Loading() {
+  return <PageSkeleton type="default" cardsCount={6} />;
+}

@@ -205,7 +205,7 @@ export function ProjectProposalsList({
           {error && <p role="alert" className={styles.error}>{error}</p>}
           <div className={styles.actions}>
             <button id="cancel-proposal-accept" type="button" className={styles.cancel} disabled={acceptingId !== null} onClick={() => { setSelected(null); setError(""); }}>Batal</button>
-            <button id="confirm-proposal-accept" type="button" className={styles.confirm} disabled={acceptingId !== null} onClick={() => handleAcceptProposal(selected.id)}>{acceptingId ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />}{acceptingId ? "Membuat kontrak…" : "Ya, buat kontrak"}</button>
+            <button id="confirm-proposal-accept" type="button" className={styles.confirm} disabled={acceptingId !== null} onClick={() => handleAcceptProposal(selected.id)}>{acceptingId ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />}{acceptingId ? "Membuat kontrak..." : "Ya, buat kontrak"}</button>
           </div>
         </div>}
       </Modal>    </div>

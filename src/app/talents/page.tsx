@@ -135,7 +135,7 @@ export default async function TalentsDirectoryPage({
         </div>
 
         {/* Talents Grid */}
-          <p className="mb-4 text-sm text-slate-600" role="status">Menampilkan {total ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, total)} dari {total} talent IT</p>
+          <p className="mb-4 text-sm text-slate-600" role="status">Menampilkan {total ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, total)} dari {total} talent IT</p>
           <div id="listing-results" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {talents.map((t) => {
             const p = t.talentProfile;

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, ReceiptText, CheckCircle2, Loader2, Printer } from "lucide-react";
@@ -43,13 +43,13 @@ export function PaymentCheckout({ data }: { data: CheckoutData }) {
     <p className={s.sub}>{paid ? "Bukti pembayaranmu siap. Simpan untuk dokumentasi proyek." : "Periksa rincian pesanan, lalu pilih metode pembayaran yang kamu inginkan."}</p>
     {paid ? <section className={`${s.card} ${s.receipt}`} aria-label="Kwitansi pembayaran">
       <CheckCircle2 size={35} className={s.icon} /><h2>Kwitansi pembayaran</h2><p className={s.sub}>Solusiku · {data.invoice}</p>
-      {!data.production && <p className={s.notice}>BUKTI SIMULASI SANDBOX — bukan pembayaran uang nyata.</p>}
+      {!data.production && <p className={s.notice}>BUKTI SIMULASI SANDBOX (bukan pembayaran uang nyata).</p>}
       <div className={s.row}><span>Dibayar oleh</span><strong>{data.customer}</strong></div>
       <div className={s.row}><span>Talenta</span><strong>{data.talent}</strong></div>
       <div className={s.row}><span>Proyek</span><strong>{data.project}</strong></div>
       <div className={s.row}><span>Milestone</span><strong>{data.milestone}</strong></div>
       <div className={s.row}><span>Nomor pesanan</span><strong>{data.orderId}</strong></div>
-      <div className={s.row}><span>Tanggal pembayaran</span><strong>{paidAt ? new Date(paidAt).toLocaleString("id-ID") : "—"}</strong></div>
+      <div className={s.row}><span>Tanggal pembayaran</span><strong>{paidAt ? new Date(paidAt).toLocaleString("id-ID") : "-"}</strong></div>
       <div className={s.row}><span>Metode</span><strong>{method?.replaceAll("_", " ").toUpperCase() || "Midtrans"}</strong></div>
       <div className={`${s.row} ${s.total}`}><span>Total dibayar</span><strong>{formatIDR(data.amount)}</strong></div>
       <div className={s.actions}><button id="print-payment-receipt" className={s.primary} onClick={() => window.print()}><Printer size={16} />Cetak / Simpan PDF</button><Link href={projectUrl} className={s.secondary}>Kembali ke proyek</Link></div>
@@ -57,7 +57,7 @@ export function PaymentCheckout({ data }: { data: CheckoutData }) {
       <section className={s.card}><h2>Rincian pesanan</h2><div className={s.service}><strong>{data.milestone}</strong><p>{data.project}</p></div><div className={s.row}><span>Disediakan oleh</span><strong>{data.talent}</strong></div><div className={s.row}><span>Pemesan</span><strong>{data.customer}</strong></div><div className={s.row}><span>Invoice</span><strong>{data.invoice}</strong></div><p className={s.note}>Pembayaran ini hanya untuk milestone yang tercantum. Milestone berikutnya dibayar secara terpisah.</p></section>
       <section className={s.card}><h2>Ringkasan pembayaran</h2><div className={s.row}><span>Biaya jasa</span><strong>{formatIDR(data.amount)}</strong></div><div className={`${s.row} ${s.total}`}><span>Total pembayaran</span><strong>{formatIDR(data.amount)}</strong></div><p className={s.note}>Biaya platform sudah termasuk dalam nilai jasa, bukan biaya tambahan di checkout ini.</p>
         {status === "PENDING" ? <button id="checkout-pay" className={s.primary} disabled={busy || !data.token} onClick={pay}>{busy ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}Bayar sekarang</button> : <p className={s.notice}>Pembayaran {status === "EXPIRED" ? "kedaluwarsa" : "gagal"}. Kembali ke proyek untuk membuat checkout baru.</p>}
-        <button id="check-payment-status" className={s.secondary} disabled={busy} onClick={verify}><ReceiptText size={16} />{busy ? "Memeriksa…" : "Saya sudah bayar, cek status"}</button>
+        <button id="check-payment-status" className={s.secondary} disabled={busy} onClick={verify}><ReceiptText size={16} />{busy ? "Memeriksa..." : "Saya sudah bayar, cek status"}</button>
         <p className={s.note}>Metode pembayaran dipilih di popup Midtrans. Kwitansi diterbitkan setelah konfirmasi server.</p>
         {notice && <p role="status" className={s.notice}>{notice}</p>}
       </section>

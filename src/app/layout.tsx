@@ -4,6 +4,9 @@ import "./saas.css";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { AIConsultantWidget } from "@/components/ai-consultant-widget";
+import { NavigationLoadingProvider } from "@/components/navigation-loading";
+import { RouteTransition } from "@/components/page-skeleton";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: {
@@ -52,12 +55,19 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body className="antialiased flex flex-col min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white">
-        <a href="#main-content" className="skip-link">Langsung ke konten</a>
-        <Navbar />
-        <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
-        <Footer />
-        <AIConsultantWidget />
+        <Suspense fallback={null}>
+          <NavigationLoadingProvider>
+            <a href="#main-content" className="skip-link">Langsung ke konten</a>
+            <Navbar />
+            <main id="main-content" tabIndex={-1} className="flex-1">
+              <RouteTransition>{children}</RouteTransition>
+            </main>
+            <Footer />
+            <AIConsultantWidget />
+          </NavigationLoadingProvider>
+        </Suspense>
       </body>
     </html>
   );
 }
+

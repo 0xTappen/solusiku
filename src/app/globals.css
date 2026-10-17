@@ -24,3 +24,118 @@
 @media(max-width:1023px){.corporate-sidebar {display:none}.corporate-bottom-nav {display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;overflow-x:auto;gap:4px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:white;border-top:1px solid var(--border);border-radius:0!important}.corporate-bottom-nav a {display:flex;flex-direction:column;align-items:center;gap:5px;min-width:64px;padding:6px;font-size:11px}.corporate-workspace-content {padding-bottom:100px}}
 @media(max-width:767px){h1 {font-size:28px!important}.corporate-navbar>div:first-child {height:64px;padding-inline:16px}.corporate-navbar .tracking-wide {display:none}.command-trigger span,.command-trigger kbd {display:none}.corporate-stat {padding:16px}.corporate-stat strong {font-size:22px}.corporate-modal {padding:20px}.chat-workspace {height:auto}.chat-workspace>div:last-of-type {min-height:450px;max-height:70dvh}main .p-8 {padding:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Solusiku Global Navigation Loading Overlay & Progress (Corporate Clean) */
+.solusiku-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #F7F8FA;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+  pointer-events: none;
+}
+.solusiku-loading-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+}
+.solusiku-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 420px;
+  width: 100%;
+}
+.solusiku-loading-brand {
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.solusiku-loading-logo {
+  height: 64px;
+  width: auto;
+  object-fit: contain;
+}
+@media (max-width: 640px) {
+  .solusiku-loading-logo {
+    height: 48px;
+  }
+}
+.solusiku-loading-spinner-wrap {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.solusiku-loading-spinner {
+  width: 38px;
+  height: 38px;
+  border: 3px solid #E2E6EA;
+  border-top-color: #2563EB;
+  border-radius: 50%;
+  animation: solusiku-spin 0.8s linear infinite;
+}
+@keyframes solusiku-spin {
+  to { transform: rotate(360deg); }
+}
+.solusiku-loading-texts {
+  margin-bottom: 28px;
+}
+.solusiku-loading-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px 0;
+}
+.solusiku-loading-subtitle {
+  font-size: 13px;
+  color: #667085;
+  margin: 0;
+}
+.solusiku-loading-bar-wrap {
+  width: 100%;
+  max-width: 280px;
+}
+.solusiku-progress-track {
+  width: 100%;
+  height: 4px;
+  background: #E2E6EA;
+  border-radius: 9999px;
+  overflow: hidden;
+  position: relative;
+}
+.solusiku-progress-bar {
+  height: 100%;
+  background: #2563EB;
+  border-radius: 9999px;
+  width: 0%;
+  animation: solusiku-linear-progress 3000ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes solusiku-linear-progress {
+  0% { width: 0%; }
+  20% { width: 28%; }
+  50% { width: 62%; }
+  85% { width: 88%; }
+  100% { width: 100%; }
+}
+.solusiku-route-enter {
+  animation: solusiku-fade-enter 0.2s ease-out;
+}
+@keyframes solusiku-fade-enter {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+  }
+}
+

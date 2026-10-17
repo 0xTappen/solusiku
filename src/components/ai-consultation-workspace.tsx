@@ -165,14 +165,14 @@ export function AIConsultationWorkspace({ userId }: { userId: string }) {
               <button id={`copy-${m.id}`} className={styles.iconButton} aria-label="Salin balasan" onClick={() => copyMessage(m)}>{copied === m.id ? <Check size={14} /> : <Copy size={14} />}</button>
             </div>}
           </article>)}
-          {busy && <div role="status" className={styles.loading}><Loader2 className={styles.spin} size={16} />Sedang menyiapkan jawaban…</div>}
+          {busy && <div role="status" className={styles.loading}><Loader2 className={styles.spin} size={16} />Sedang menyiapkan jawaban...</div>}
           <div ref={endRef} />
         </div>}
       </div>
       <div className={styles.composerArea}>
         {notice && <div role="alert" className={styles.notice}>{notice}<button id="dismiss-chat-notice" className={styles.iconButton} aria-label="Tutup pemberitahuan" onClick={() => setNotice("")}><X size={12} /></button></div>}
         <form className={styles.composer} onSubmit={e => { e.preventDefault(); void sendMessage(); }}>
-          <textarea id="consultation-input" ref={textareaRef} rows={1} maxLength={8000} aria-label="Pesan untuk Solusiku AI" placeholder="Tanyakan apa saja tentang proyek IT…" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void sendMessage(); } }} />
+          <textarea id="consultation-input" ref={textareaRef} rows={1} maxLength={8000} aria-label="Pesan untuk Solusiku AI" placeholder="Tanyakan apa saja tentang proyek IT..." value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void sendMessage(); } }} />
           <div className={styles.composerBottom}>
             <span className={styles.composerHint}><Sparkles size={12} />Konsultan proyek IT kamu</span>
             <button id="send-consultation" type="submit" className={styles.send} aria-label="Kirim pesan" disabled={!input.trim() || busy || !ready}>{busy ? <Loader2 size={17} className={styles.spin} /> : <ArrowUp size={19} />}</button>

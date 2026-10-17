@@ -97,7 +97,7 @@ export default async function HomePage() {
         <div>
           <p className="eyebrow mb-3">SOLUSI UNTUK PELAKU USAHA &amp; UMKM</p>
           <h2>Kembangkan Bisnis dengan Partner IT Terpercaya</h2>
-          <p>Mulai dari website toko online, sistem kasir (POS), hingga keamanan digital—temukan talenta terbaik tanpa pusing dengan jargon teknis.</p>
+          <p>Mulai dari website toko online, sistem kasir (POS), hingga keamanan digital, temukan talenta terbaik tanpa pusing dengan jargon teknis.</p>
         </div>
         <Link href="/projects/create" className="flex items-center gap-1 text-sm text-blue-600 font-medium hover:underline">Mulai project bisnis Anda <ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>
