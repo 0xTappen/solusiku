@@ -1,0 +1,345 @@
+openapi: 3.1.0
+info:
+  title: Solusiku Mobile API
+  version: 1.0.0
+  description: Versioned API for Flutter clients. Reads and writes the existing Solusiku PostgreSQL database via Prisma. Private endpoints require a verified Firebase ID token linked to an existing Solusiku account. Public catalogue endpoints do not require authentication.
+servers:
+  - url: http://localhost:3000
+    description: Development server (Android emulator can use http://10.0.2.2:3000)
+  - url: https://{host}
+    description: Production HTTPS endpoint
+    variables:
+      host:
+        default: api.example.com
+security: []
+tags:
+  - name: Auth & Profile
+  - name: Projects
+  - name: Talents
+  - name: Businesses
+  - name: Services
+  - name: Portfolio
+  - name: Notifications
+  - name: Devices
+  - name: Proposals
+  - name: Milestones
+paths:
+  /api/v1/mobile/auth/link:
+    post:
+      tags: [Auth & Profile]
+      summary: Link the signed-in web user to Firebase
+      description: Requires the existing Solusiku web session cookie and a valid Firebase ID token. Never links by email alone. Each Solusiku user and Firebase UID can be linked once.
+      security: [{ webSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [idToken], properties: { idToken: { type: string } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: Mapping exists, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /api/v1/mobile/me:
+    get:
+      tags: [Auth & Profile]
+      summary: Get authenticated profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Profile, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Auth & Profile]
+      summary: Update profile fields for the authenticated user
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                avatarUrl: { type: [string, 'null'], format: uri }
+                city: { type: [string, 'null'], maxLength: 100 }
+                bio: { type: [string, 'null'], maxLength: 2000 }
+                professionalTitle: { type: string, minLength: 2, maxLength: 120, description: Talent only }
+                businessName: { type: string, minLength: 2, maxLength: 160, description: Client only }
+      responses:
+        '200': { description: Updated profile, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/mobile/projects:
+    get:
+      tags: [Projects]
+      summary: Browse public projects
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: q, in: query, schema: { type: string }, description: Search title and description }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, IN_PROGRESS, COMPLETED] } }
+        - { name: minBudget, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxBudget, in: query, schema: { type: number, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, budget-asc, budget-desc], default: newest } }
+      responses:
+        '200': { description: Paginated projects, content: { application/json: { schema: { $ref: '#/components/schemas/Paginated' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Projects]
+      summary: Create a project (CLIENT)
+      description: Reuses the existing project creation schema and shared Prisma records.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, category, budgetMin, budgetMax, estimatedDuration]
+              properties:
+                title: { type: string, minLength: 5 }
+                description: { type: string, minLength: 20 }
+                category: { type: string }
+                budgetMin: { type: integer, minimum: 50000 }
+                budgetMax: { type: integer, minimum: 50000 }
+                complexityLevel: { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] }
+                estimatedDuration: { type: string }
+      responses:
+        '201': { description: Created project }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mobile/projects/{id}:
+    get:
+      tags: [Projects]
+      summary: Get a public project
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Project }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Projects]
+      summary: Update an owned DRAFT or OPEN project (CLIENT)
+      description: Only whitelisted project fields can be changed.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string }, description: { type: string }, category: { type: string }, budgetMin: { type: integer }, budgetMax: { type: integer }, complexityLevel: { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] }, estimatedDuration: { type: string } } }
+      responses: { '200': { description: Updated project }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/me/projects:
+    get:
+      tags: [Projects]
+      summary: List projects owned by current client
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Paginated owned projects } }
+  /api/v1/mobile/talents:
+    get:
+      tags: [Talents]
+      summary: Search talent profiles
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: skill, in: query, schema: { type: string } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: availability, in: query, schema: { type: string } }
+        - { name: minRating, in: query, schema: { type: number } }
+        - { name: minRate, in: query, schema: { type: number } }
+        - { name: maxRate, in: query, schema: { type: number } }
+        - { name: minExperience, in: query, schema: { type: integer } }
+      responses: { '200': { description: Paginated talents } }
+  /api/v1/mobile/talents/{id}:
+    get:
+      tags: [Talents]
+      summary: Get a public talent profile
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Talent profile }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/businesses:
+    get:
+      tags: [Businesses]
+      summary: Browse UMKM businesses
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }, { name: q, in: query, schema: { type: string } }, { name: industry, in: query, schema: { type: string } }, { name: location, in: query, schema: { type: string } }]
+      responses: { '200': { description: Paginated businesses } }
+  /api/v1/mobile/businesses/{id}:
+    get:
+      tags: [Businesses]
+      summary: Get public business details
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Business detail }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/services:
+    get:
+      tags: [Services]
+      summary: Browse active IT services
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }, { name: q, in: query, schema: { type: string } }, { name: category, in: query, schema: { type: string } }]
+      responses: { '200': { description: Paginated services } }
+  /api/v1/mobile/services/{id}:
+    get:
+      tags: [Services]
+      summary: Get service by ID or slug
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Service detail }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/me/portfolio:
+    get:
+      tags: [Portfolio]
+      summary: List current talent portfolio
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Portfolio entries } }
+    post:
+      tags: [Portfolio]
+      summary: Add portfolio metadata (TALENT)
+      description: Accepts Storage path, not URL. Current implementation only validates that path starts with users/{firebaseUid}/portfolio/; validate Firebase Storage object ownership and metadata server-side before production use.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, category, storagePath, fileName, contentType, sizeBytes]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                category: { type: string }
+                technologyStack: { type: array, items: { type: string } }
+                storagePath: { type: string }
+                fileName: { type: string }
+                contentType: { type: string }
+                sizeBytes: { type: integer }
+      responses: { '201': { description: Portfolio created }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /api/v1/mobile/me/portfolio/{id}:
+    delete:
+      tags: [Portfolio]
+      summary: Delete own portfolio entry (TALENT)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Deleted }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/notifications:
+    get:
+      tags: [Notifications]
+      summary: List own notifications
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Notifications } }
+  /api/v1/mobile/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark own notification as read
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Updated }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/devices:
+    post:
+      tags: [Devices]
+      summary: Register FCM device token (authenticated user)
+      description: Current implementation stores a SHA-256 digest; an FCM sender must use a separately designed secure token vault. Raw tokens cannot be used for sending after hashing.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, fcmToken, platform]
+              properties:
+                deviceId: { type: string }
+                fcmToken: { type: string, writeOnly: true }
+                platform: { type: string, enum: [ANDROID, IOS] }
+      responses: { '201': { description: Device registered } }
+    get:
+      tags: [Devices]
+      summary: List own registered devices
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Device list; tokens are never returned } }
+  /api/v1/mobile/devices/{id}:
+    delete:
+      tags: [Devices]
+      summary: Remove own device
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Deleted }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/mobile/me/proposals:
+    get:
+      tags: [Proposals]
+      summary: List own proposals (TALENT) or proposals for owned projects (CLIENT)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Paginated proposals }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /api/v1/mobile/projects/{id}/proposals:
+    post:
+      tags: [Proposals]
+      summary: Submit proposal (TALENT)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [coverLetter, proposedBudget, proposedDuration]
+              properties:
+                coverLetter: { type: string, minLength: 30 }
+                proposedBudget: { type: integer, minimum: 50000 }
+                proposedDuration: { type: string }
+                aiAssisted: { type: boolean, default: false }
+                milestonesPlan: { type: string }
+      responses: { '201': { description: Proposal created }, '409': { description: Duplicate proposal } }
+    get:
+      tags: [Proposals]
+      summary: List proposals for an owned project (CLIENT)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Paginated proposals }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /api/v1/mobile/projects/{id}/milestones:
+    get:
+      tags: [Milestones]
+      summary: Read milestones for participating project users
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
+      responses: { '200': { description: Paginated milestone data }, '404': { $ref: '#/components/responses/NotFound' } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID Token
+      description: Firebase ID token from the authenticated mobile user.
+    webSession:
+      type: apiKey
+      in: cookie
+      name: solusiku_token
+      description: Existing authenticated Solusiku web session; used only for account linking.
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  schemas:
+    Success: { type: object, required: [success, data], properties: { success: { type: boolean, const: true }, data: {} } }
+    Error: { type: object, required: [success, error], properties: { success: { type: boolean, const: false }, error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } } }
+    Paginated: { type: object, required: [success, data, meta], properties: { success: { type: boolean, const: true }, data: { type: array, items: {} }, meta: { type: object, required: [page, limit, total, totalPages, hasNextPage], properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer }, totalPages: { type: integer }, hasNextPage: { type: boolean } } } } }
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing or invalid Firebase token or web session
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Insufficient role or resource permission
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
