@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyFirebaseIdToken } from "@/lib/mobile/firebase";
 
 export type MobileUser = {
   id: string;
@@ -24,6 +23,7 @@ export async function authenticateMobile(
       response: failure(401, "UNAUTHORIZED", "Authentication is required."),
     };
   try {
+    const { verifyFirebaseIdToken } = await import("@/lib/mobile/firebase");
     const decoded = await verifyFirebaseIdToken(header.slice(7).trim());
     const link = await prisma.firebaseAccount.findUnique({
       where: { firebaseUid: decoded.uid },
