@@ -12,18 +12,20 @@ datasource db {
 // ----------------------------------------------------
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  role         String    @default("CLIENT") // CLIENT, TALENT, ADMIN
-  avatarUrl    String?
-  phone        String?
-  city         String?
-  isVerified   Boolean   @default(false)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String           @id @default(cuid())
+  firebaseAccount FirebaseAccount?
+  mobileDevices   MobileDevice[]
+  email           String           @unique
+  passwordHash    String
+  name            String
+  role            String           @default("CLIENT") // CLIENT, TALENT, ADMIN
+  avatarUrl       String?
+  phone           String?
+  city            String?
+  isVerified      Boolean          @default(false)
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   // Profile relations
   profile         Profile?
@@ -31,16 +33,16 @@ model User {
   businessProfile BusinessProfile?
 
   // Project & Proposal relations
-  clientProjects  Project[]       @relation("ClientProjects")
-  talentProjects  Project[]       @relation("TalentProjects")
-  proposals       Proposal[]
+  clientProjects Project[]  @relation("ClientProjects")
+  talentProjects Project[]  @relation("TalentProjects")
+  proposals      Proposal[]
 
   // Contracts
-  clientContracts Contract[]      @relation("ClientContracts")
-  talentContracts Contract[]      @relation("TalentContracts")
+  clientContracts Contract[] @relation("ClientContracts")
+  talentContracts Contract[] @relation("TalentContracts")
 
   // Transactions
-  transactions    Transaction[]
+  transactions Transaction[]
 
   // Real-time Chat
   sentMessages        Message[]      @relation("SentMessages")
@@ -48,16 +50,16 @@ model User {
   talentConversations Conversation[] @relation("TalentConversations")
 
   // Reviews
-  givenReviews    Review[]        @relation("GivenReviews")
-  receivedReviews Review[]        @relation("ReceivedReviews")
+  givenReviews    Review[] @relation("GivenReviews")
+  receivedReviews Review[] @relation("ReceivedReviews")
 
   // Notifications
-  notifications   Notification[]
+  notifications Notification[]
 
   // Disputes
-  initiatedDisputes  Dispute[]    @relation("InitiatedDisputes")
-  respondentDisputes Dispute[]    @relation("RespondentDisputes")
-  resolvedDisputes   Dispute[]    @relation("ResolvedDisputes")
+  initiatedDisputes  Dispute[] @relation("InitiatedDisputes")
+  respondentDisputes Dispute[] @relation("RespondentDisputes")
+  resolvedDisputes   Dispute[] @relation("ResolvedDisputes")
 
   // AI & Audits
   aiInteractions AIInteraction[]
@@ -193,35 +195,35 @@ model Portfolio {
 // ----------------------------------------------------
 
 model Project {
-  id                String      @id @default(cuid())
-  slug              String      @unique
+  id                String  @id @default(cuid())
+  slug              String  @unique
   title             String
   description       String
   category          String // e.g. "Web Development", "Mobile App", "Cybersecurity"
   budgetMin         Float
   budgetMax         Float
-  complexityLevel   String      @default("INTERMEDIATE") // ENTRY, INTERMEDIATE, EXPERT
-  estimatedDuration String      @default("2-4 Minggu")
-  status            String      @default("OPEN") // DRAFT, OPEN, IN_PROGRESS, COMPLETED, CANCELLED
+  complexityLevel   String  @default("INTERMEDIATE") // ENTRY, INTERMEDIATE, EXPERT
+  estimatedDuration String  @default("2-4 Minggu")
+  status            String  @default("OPEN") // DRAFT, OPEN, IN_PROGRESS, COMPLETED, CANCELLED
   clientId          String
-  client            User        @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Cascade)
+  client            User    @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Cascade)
   selectedTalentId  String?
-  selectedTalent    User?       @relation("TalentProjects", fields: [selectedTalentId], references: [id], onDelete: SetNull)
+  selectedTalent    User?   @relation("TalentProjects", fields: [selectedTalentId], references: [id], onDelete: SetNull)
   attachments       String? // JSON array of file URLs
-  
+
   // AI Generated fields
-  aiSummary         String?
-  aiSuggestedStack  String? // JSON string
-  aiComplexity      String?
+  aiSummary        String?
+  aiSuggestedStack String? // JSON string
+  aiComplexity     String?
 
-  proposals         Proposal[]
-  contracts         Contract[]
-  milestones        Milestone[]
-  reviews           Review[]
-  conversations     Conversation[]
+  proposals     Proposal[]
+  contracts     Contract[]
+  milestones    Milestone[]
+  reviews       Review[]
+  conversations Conversation[]
 
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([category])
   @@index([status])
@@ -239,7 +241,7 @@ model Proposal {
   proposedDuration String // e.g. "14 Hari"
   aiAssisted       Boolean   @default(false)
   status           String    @default("PENDING") // PENDING, ACCEPTED, REJECTED, WITHDRAWN
-  milestonesPlan   String?   // JSON representation of suggested milestones
+  milestonesPlan   String? // JSON representation of suggested milestones
   contract         Contract?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -505,35 +507,35 @@ model AuditLog {
 // ----------------------------------------------------
 
 model CVReview {
-  id                   String                  @id @default(cuid())
+  id                   String   @id @default(cuid())
   userId               String
-  user                 User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   fileName             String?
-  fileType             String?                 // PDF, DOCX, MANUAL
+  fileType             String? // PDF, DOCX, MANUAL
   fileStorageKey       String?
   targetRole           String
-  experienceLevel      String                  // FRESH_GRAD, JUNIOR, MID, SENIOR, LEAD
+  experienceLevel      String // FRESH_GRAD, JUNIOR, MID, SENIOR, LEAD
   specialization       String?
-  workArrangement      String?                 // REMOTE, HYBRID, ONSITE, ANY
+  workArrangement      String? // REMOTE, HYBRID, ONSITE, ANY
   targetJobDescription String?
   extractedText        String?
-  overallScore         Float                   @default(0)
-  scoreLabel           String                  @default("Needs Improvement") // Strong, Good, Needs Improvement, Significant Improvement Needed
+  overallScore         Float    @default(0)
+  scoreLabel           String   @default("Needs Improvement") // Strong, Good, Needs Improvement, Significant Improvement Needed
   summaryFeedback      String?
-  atsReadinessScore    Float?                  @default(0)
-  atsIssues            String?                 // JSON string of findings
-  roleRelevanceData    String?                 // JSON string of matched / missing skills
-  freshGradHighlights  String?                 // JSON string of academic & project signals
-  rawAnalysis          String?                 // Complete JSON response from OpenCode
-  status               String                  @default("COMPLETED") // PENDING, PROCESSING, COMPLETED, FAILED
+  atsReadinessScore    Float?   @default(0)
+  atsIssues            String? // JSON string of findings
+  roleRelevanceData    String? // JSON string of matched / missing skills
+  freshGradHighlights  String? // JSON string of academic & project signals
+  rawAnalysis          String? // Complete JSON response from OpenCode
+  status               String   @default("COMPLETED") // PENDING, PROCESSING, COMPLETED, FAILED
   errorMessage         String?
-  createdAt            DateTime                @default(now())
-  updatedAt            DateTime                @updatedAt
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  categoryScores       CVReviewCategoryScore[]
-  recommendations      CVRecommendation[]
-  versions             CVReviewVersion[]
-  usages               CVAnalysisUsage[]
+  categoryScores  CVReviewCategoryScore[]
+  recommendations CVRecommendation[]
+  versions        CVReviewVersion[]
+  usages          CVAnalysisUsage[]
 
   @@index([userId])
   @@index([targetRole])
@@ -544,11 +546,11 @@ model CVReviewCategoryScore {
   id        String   @id @default(cuid())
   reviewId  String
   review    CVReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  category  String   // TECHNICAL_SKILLS, PROJECTS_EXPERIENCE, STRUCTURE_READABILITY, ROLE_ALIGNMENT, WRITING_CLARITY
+  category  String // TECHNICAL_SKILLS, PROJECTS_EXPERIENCE, STRUCTURE_READABILITY, ROLE_ALIGNMENT, WRITING_CLARITY
   score     Float    @default(0)
   weight    Float    @default(0.2)
   reasoning String?
-  findings  String?  // JSON string array of strengths/weaknesses
+  findings  String? // JSON string array of strengths/weaknesses
   createdAt DateTime @default(now())
 
   @@index([reviewId])
@@ -559,7 +561,7 @@ model CVRecommendation {
   id              String   @id @default(cuid())
   reviewId        String
   review          CVReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  section         String   // Summary, Skills, Experience, Projects, Education, Certifications
+  section         String // Summary, Skills, Experience, Projects, Education, Certifications
   priority        String   @default("MEDIUM") // HIGH, MEDIUM, LOW
   issue           String
   explanation     String
@@ -581,7 +583,7 @@ model CVReviewVersion {
   score          Float    @default(0)
   scoreLabel     String?
   changesSummary String?
-  snapshot       String?  // JSON snapshot of categories and recommendations
+  snapshot       String? // JSON snapshot of categories and recommendations
   createdAt      DateTime @default(now())
 
   @@index([reviewId])
@@ -594,7 +596,7 @@ model CVAnalysisUsage {
   reviewId      String?
   review        CVReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
   model         String
-  requestStatus String    // SUCCESS, FAILED, TIMEOUT
+  requestStatus String // SUCCESS, FAILED, TIMEOUT
   tokenUsage    Int       @default(0)
   latencyMs     Int       @default(0)
   errorMessage  String?
@@ -605,3 +607,26 @@ model CVAnalysisUsage {
   @@index([requestStatus])
 }
 
+// Mobile identity mapping. Linking requires a valid existing Solusiku session plus a verified Firebase ID token.
+model FirebaseAccount {
+  id          String   @id @default(cuid())
+  firebaseUid String   @unique
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MobileDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId  String
+  fcmToken  String
+  platform  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, deviceId])
+  @@index([userId])
+}
