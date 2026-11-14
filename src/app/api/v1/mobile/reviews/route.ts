@@ -106,6 +106,8 @@ export async function POST(request: Request) {
           where: { id: talentUser.talentProfile.id },
           data: {
             rating: Math.round(avgRating * 10) / 10,
+            reviewCount: talentReviews.length,
+            completedProjects: { increment: 1 },
           },
         });
       }
