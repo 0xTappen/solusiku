@@ -32,13 +32,16 @@ export async function provisionFirebaseUser(email: string, password: string) {
   const signInError = (await signIn.json().catch(() => ({}))) as {
     error?: { message?: string };
   };
-  if (signInError.error?.message !== "EMAIL_NOT_FOUND") {
-    if (
-      signInError.error?.message === "INVALID_PASSWORD" ||
-      signInError.error?.message === "INVALID_LOGIN_CREDENTIALS"
-    ) {
-      throw new Error("FIREBASE_ACCOUNT_LINK_REQUIRED");
-    }
+
+  // Identity Toolkit may mask unknown users and incorrect passwords with the
+  // same response. The caller has already validated the password against the
+  // canonical Solusiku account. Provision a matching Firebase identity if
+  // possible; never implicitly overwrite an existing Firebase account.
+  if (
+    signInError.error?.message !== "EMAIL_NOT_FOUND" &&
+    signInError.error?.message !== "INVALID_PASSWORD" &&
+    signInError.error?.message !== "INVALID_LOGIN_CREDENTIALS"
+  ) {
     throw new Error("Firebase Auth sign-in request failed.");
   }
 
@@ -53,11 +56,13 @@ export async function provisionFirebaseUser(email: string, password: string) {
   );
   const result = (await signUp.json().catch(() => ({}))) as {
     localId?: string;
+    error?: { message?: string };
   };
-  if (!signUp.ok || !result.localId) {
-    throw new Error("Firebase Auth account provisioning failed.");
+  if (signUp.ok && result.localId) return result.localId;
+  if (result.error?.message === "EMAIL_EXISTS") {
+    throw new Error("FIREBASE_ACCOUNT_LINK_REQUIRED");
   }
-  return result.localId;
+  throw new Error("Firebase Auth account provisioning failed.");
 }
 
 export async function verifyFirebaseIdToken(token: string) {
