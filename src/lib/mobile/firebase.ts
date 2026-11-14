@@ -10,12 +10,10 @@ function getFirebaseApp() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const serviceAccountEmail = process.env.GCP_WIF_SERVICE_ACCOUNT_EMAIL;
   const audience = process.env.GCP_WIF_AUDIENCE;
-  const vercelOidcAudience = process.env.VERCEL_OIDC_AUDIENCE;
   const missing = [
     ["FIREBASE_PROJECT_ID", projectId],
     ["GCP_WIF_SERVICE_ACCOUNT_EMAIL", serviceAccountEmail],
     ["GCP_WIF_AUDIENCE", audience],
-    ["VERCEL_OIDC_AUDIENCE", vercelOidcAudience],
   ]
     .filter(([, value]) => !value)
     .map(([name]) => name);
@@ -33,7 +31,7 @@ function getFirebaseApp() {
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
     subject_token_supplier: {
       getSubjectToken: async () =>
-        getVercelOidcToken({ audience: vercelOidcAudience }),
+        getVercelOidcToken(),
     },
   } as IdentityPoolClientOptions);
   if (!client)
