@@ -168,3 +168,150 @@ export async function GET(
     return apiError(e);
   }
 }
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const a = await authenticateMobile(request);
+    if ("response" in a) return a.response;
+    if (a.user.role !== "CLIENT")
+      return failure(403, "FORBIDDEN", "Only client accounts can accept proposals.");
+
+    const { id } = await context.params;
+    const body = (await request.json().catch(() => ({}))) as {
+      proposalId?: string;
+    };
+    if (!body.proposalId || typeof body.proposalId !== "string") {
+      return failure(400, "VALIDATION_ERROR", "Field proposalId is required.");
+    }
+
+    const project = await prisma.project.findFirst({
+      where: { id, clientId: a.user.id },
+      select: { id: true, title: true, status: true },
+    });
+    if (!project) return failure(404, "NOT_FOUND", "Project not found or you do not own it.");
+    if (project.status !== "OPEN") {
+      return failure(400, "BAD_REQUEST", "Project is not in OPEN status.");
+    }
+
+    const proposal = await prisma.proposal.findFirst({
+      where: { id: body.proposalId, projectId: id, status: "PENDING" },
+      include: { talent: { select: { id: true, name: true } } },
+    });
+    if (!proposal) {
+      return failure(404, "NOT_FOUND", "Proposal not found or is no longer pending.");
+    }
+
+    const totalAmount = Math.round(proposal.proposedBudget);
+    const platformFee = Math.round(totalAmount * 0.1);
+    const talentEarnings = totalAmount - platformFee;
+
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.proposal.update({
+        where: { id: proposal.id },
+        data: { status: "ACCEPTED" },
+      });
+
+      await tx.proposal.updateMany({
+        where: { projectId: id, id: { not: proposal.id } },
+        data: { status: "REJECTED" },
+      });
+
+      await tx.project.update({
+        where: { id },
+        data: {
+          status: "IN_PROGRESS",
+          selectedTalentId: proposal.talentId,
+        },
+      });
+
+      const contract = await tx.contract.create({
+        data: {
+          projectId: id,
+          clientId: a.user.id,
+          talentId: proposal.talentId,
+          proposalId: proposal.id,
+          totalAmount,
+          platformFee,
+          talentEarnings,
+          status: "ACTIVE",
+        },
+      });
+
+      let parsedPlan: any[] = [];
+      if (proposal.milestonesPlan) {
+        try {
+          parsedPlan = JSON.parse(proposal.milestonesPlan);
+        } catch {}
+      }
+
+      if (Array.isArray(parsedPlan) && parsedPlan.length > 0) {
+        for (let i = 0; i < parsedPlan.length; i++) {
+          const item = parsedPlan[i];
+          const pct = item.amountPercentage || Math.round(100 / parsedPlan.length);
+          const milestoneAmount = Math.round((totalAmount * pct) / 100);
+          await tx.milestone.create({
+            data: {
+              contractId: contract.id,
+              projectId: id,
+              title: item.title || `Milestone ${i + 1}`,
+              description: item.description || `Pelaksanaan pengerjaan tahap ${i + 1}`,
+              order: i + 1,
+              amount: milestoneAmount,
+              status: "PENDING",
+            },
+          });
+        }
+      } else {
+        const half = Math.round(totalAmount / 2);
+        await tx.milestone.create({
+          data: {
+            contractId: contract.id,
+            projectId: id,
+            title: "Milestone 1: Desain & Arsitektur Solusi",
+            description: "Perancangan spesifikasi, mockup, dan validasi dengan klien.",
+            order: 1,
+            amount: half,
+            status: "PENDING",
+          },
+        });
+        await tx.milestone.create({
+          data: {
+            contractId: contract.id,
+            projectId: id,
+            title: "Milestone 2: Implementasi & Serah Terima",
+            description: "Pengembangan sistem, pengujian menyeluruh, dan dokumentasi operasional.",
+            order: 2,
+            amount: totalAmount - half,
+            status: "PENDING",
+          },
+        });
+      }
+
+      await tx.notification.create({
+        data: {
+          userId: proposal.talentId,
+          title: "Selamat! Penawaran Diterima",
+          message: `Klien ${a.user.name} menerima penawaran Anda untuk "${project.title}". Kontrak telah aktif!`,
+          type: "PROPOSAL_ACCEPTED",
+          link: `/me/contracts`,
+        },
+      });
+
+      return contract;
+    });
+
+    return single(
+      {
+        contractId: result.id,
+        status: result.status,
+        totalAmount: result.totalAmount,
+      },
+      200,
+    );
+  } catch (e) {
+    return apiError(e);
+  }
+}

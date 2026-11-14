@@ -32,7 +32,11 @@ export async function POST(request: Request) {
     return Response.json({ success: true, data: { reply, model: result.model } });
   } catch (error) {
     console.error("Mobile AI chat failed", error);
-    return failure(500, "AI_ERROR", "Konsultasi AI gagal diproses. Coba lagi nanti.");
+    return failure(
+      500,
+      "AI_ERROR",
+      error instanceof Error ? error.message : "Konsultasi AI gagal diproses. Coba lagi nanti."
+    );
   }
 }
 

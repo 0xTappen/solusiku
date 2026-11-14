@@ -37,13 +37,18 @@ export async function generateWithGemini(
     throw new Error("GEMINI_API_KEY tidak dikonfigurasi di file .env");
   }
 
-  const model = options?.model || getGeminiModel();
   const timeoutMs = options?.timeoutMs || 45000;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent`;
+  const candidateModels = Array.from(
+    new Set([
+      options?.model,
+      getGeminiModel(),
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+      "gemini-3.1-flash-lite",
+    ].filter((m): m is string => Boolean(m && m.trim())))
+  );
 
-  const requestPayload: any = {
+  const requestPayload: Record<string, unknown> = {
     contents: [
       {
         role: "user",
@@ -62,52 +67,64 @@ export async function generateWithGemini(
     };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let lastError: Error | null = null;
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent`;
 
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify(requestPayload),
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timer));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-      const errText = await response.text();
-      let errorMsg = `Gemini API error (HTTP ${response.status})`;
-      try {
-        const errJson = JSON.parse(errText);
-        if (errJson.error?.message) {
-          errorMsg += `: ${errJson.error.message}`;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(requestPayload),
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timer));
+
+      if (!response.ok) {
+        const errText = await response.text();
+        let errorMsg = `Gemini API error (HTTP ${response.status})`;
+        try {
+          const errJson = JSON.parse(errText);
+          if (errJson.error?.message) {
+            errorMsg += `: ${errJson.error.message}`;
+          }
+        } catch {
+          errorMsg += `: ${errText.slice(0, 200)}`;
         }
-      } catch {
-        errorMsg += `: ${errText.slice(0, 200)}`;
+        lastError = new Error(errorMsg);
+        continue;
       }
-      throw new Error(errorMsg);
-    }
 
-    const data = await response.json();
-    const candidate = data.candidates?.[0];
-    const textPart = candidate?.content?.parts?.[0]?.text;
+      const data = await response.json();
+      const candidate = data.candidates?.[0];
+      const textPart = candidate?.content?.parts?.[0]?.text;
 
-    if (!textPart) {
-      throw new Error("Gemini API tidak mengembalikan konten teks yang valid");
-    }
+      if (!textPart) {
+        lastError = new Error("Gemini API tidak mengembalikan konten teks yang valid");
+        continue;
+      }
 
-    return {
-      text: textPart.trim(),
-      model,
-    };
-  } catch (err: any) {
-    if (err.name === "AbortError") {
-      throw new Error(`Permintaan ke Gemini API timed out setelah ${timeoutMs}ms.`);
+      return {
+        text: textPart.trim(),
+        model,
+      };
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        lastError = new Error(`Permintaan ke Gemini API timed out setelah ${timeoutMs}ms.`);
+      } else {
+        lastError = err instanceof Error ? err : new Error(String(err));
+      }
     }
-    throw err;
   }
+
+  throw lastError ?? new Error("Semua model Gemini gagal merespons.");
 }
 
 export interface ChatMessage {
@@ -127,11 +144,16 @@ export async function generateChatWithGemini(
     throw new Error("GEMINI_API_KEY tidak dikonfigurasi di file .env");
   }
 
-  const model = options?.model || getGeminiModel();
   const timeoutMs = options?.timeoutMs || 45000;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent`;
+  const candidateModels = Array.from(
+    new Set([
+      options?.model,
+      getGeminiModel(),
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+      "gemini-3.1-flash-lite",
+    ].filter((m): m is string => Boolean(m && m.trim())))
+  );
 
   const systemMessages = messages.filter((m) => m.role === "system");
   const nonSystemMessages = messages.filter((m) => m.role !== "system");
@@ -150,7 +172,7 @@ export async function generateChatWithGemini(
     })
   );
 
-  const requestPayload: any = {
+  const requestPayload: Record<string, unknown> = {
     contents,
     generationConfig: {
       temperature: options?.temperature ?? 0.7,
@@ -164,51 +186,63 @@ export async function generateChatWithGemini(
     };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let lastError: Error | null = null;
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent`;
 
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify(requestPayload),
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timer));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-      const errText = await response.text();
-      let errorMsg = `Gemini API error (HTTP ${response.status})`;
-      try {
-        const errJson = JSON.parse(errText);
-        if (errJson.error?.message) {
-          errorMsg += `: ${errJson.error.message}`;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(requestPayload),
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timer));
+
+      if (!response.ok) {
+        const errText = await response.text();
+        let errorMsg = `Gemini API error (HTTP ${response.status})`;
+        try {
+          const errJson = JSON.parse(errText);
+          if (errJson.error?.message) {
+            errorMsg += `: ${errJson.error.message}`;
+          }
+        } catch {
+          errorMsg += `: ${errText.slice(0, 200)}`;
         }
-      } catch {
-        errorMsg += `: ${errText.slice(0, 200)}`;
+        lastError = new Error(errorMsg);
+        continue;
       }
-      throw new Error(errorMsg);
-    }
 
-    const data = await response.json();
-    const candidate = data.candidates?.[0];
-    const textPart = candidate?.content?.parts?.[0]?.text;
+      const data = await response.json();
+      const candidate = data.candidates?.[0];
+      const textPart = candidate?.content?.parts?.[0]?.text;
 
-    if (!textPart) {
-      throw new Error("Gemini API tidak mengembalikan konten teks yang valid");
-    }
+      if (!textPart) {
+        lastError = new Error("Gemini API tidak mengembalikan konten teks yang valid");
+        continue;
+      }
 
-    return {
-      text: textPart.trim(),
-      model,
-    };
-  } catch (err: any) {
-    if (err.name === "AbortError") {
-      throw new Error(`Permintaan ke Gemini API timed out setelah ${timeoutMs}ms.`);
+      return {
+        text: textPart.trim(),
+        model,
+      };
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        lastError = new Error(`Permintaan ke Gemini API timed out setelah ${timeoutMs}ms.`);
+      } else {
+        lastError = err instanceof Error ? err : new Error(String(err));
+      }
     }
-    throw err;
   }
+
+  throw lastError ?? new Error("Semua model Gemini gagal merespons.");
 }
 
