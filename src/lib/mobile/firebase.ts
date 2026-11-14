@@ -1,4 +1,4 @@
-﻿import { getApps, initializeApp } from "firebase-admin/app";
+import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { ExternalAccountClient } from "google-auth-library";
 import type { IdentityPoolClientOptions } from "google-auth-library/build/src/auth/identitypoolclient";
@@ -11,8 +11,18 @@ function getFirebaseApp() {
   const serviceAccountEmail = process.env.GCP_WIF_SERVICE_ACCOUNT_EMAIL;
   const audience = process.env.GCP_WIF_AUDIENCE;
   const vercelOidcAudience = process.env.VERCEL_OIDC_AUDIENCE;
-  if (!projectId || !serviceAccountEmail || !audience || !vercelOidcAudience)
-    throw new Error("Firebase Admin WIF configuration is incomplete");
+  const missing = [
+    ["FIREBASE_PROJECT_ID", projectId],
+    ["GCP_WIF_SERVICE_ACCOUNT_EMAIL", serviceAccountEmail],
+    ["GCP_WIF_AUDIENCE", audience],
+    ["VERCEL_OIDC_AUDIENCE", vercelOidcAudience],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length)
+    throw new Error(
+      `Firebase Admin WIF configuration is incomplete; missing: ${missing.join(", ")}`,
+    );
 
   const client = ExternalAccountClient.fromJSON({
     type: "external_account",
