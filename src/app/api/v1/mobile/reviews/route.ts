@@ -5,10 +5,10 @@ import { authenticateMobile, failure, single } from "@/lib/mobile/http";
 const schema = z.object({
   projectId: z.string().trim().min(1, "Project ID diperlukan"),
   contractId: z.string().trim().optional(),
-  receiverId: z.string().trim().min(1, "Receiver ID diperlukan"),
+  receiverId: z.string().trim().optional(),
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().min(3, "Ulasan minimal 3 karakter").max(2000),
-  roleType: z.enum(["CLIENT_TO_TALENT", "TALENT_TO_CLIENT"]),
+  roleType: z.enum(["CLIENT_TO_TALENT", "TALENT_TO_CLIENT"]).optional(),
 }).strict();
 
 export async function POST(request: Request) {
@@ -24,24 +24,47 @@ export async function POST(request: Request) {
     const { projectId, contractId, receiverId, rating, comment, roleType } = parsed.data;
 
     let resolvedContractId = contractId;
-    if (!resolvedContractId) {
-      const contract = await prisma.contract.findFirst({
-        where: { projectId },
-        select: { id: true },
+    let resolvedReceiverId = receiverId && receiverId.length > 0 ? receiverId : undefined;
+
+    const contract = await prisma.contract.findFirst({
+      where: { projectId },
+      select: { id: true, clientId: true, talentId: true },
+    });
+    if (contract) {
+      if (!resolvedContractId) resolvedContractId = contract.id;
+      if (!resolvedReceiverId) {
+        resolvedReceiverId = auth.user.id === contract.clientId ? contract.talentId : contract.clientId;
+      }
+    }
+
+    if (!resolvedReceiverId) {
+      const proj = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: { clientId: true, selectedTalentId: true },
       });
-      if (contract) resolvedContractId = contract.id;
+      if (proj) {
+        resolvedReceiverId = auth.user.id === proj.clientId ? proj.selectedTalentId ?? undefined : proj.clientId;
+      }
     }
 
     if (!resolvedContractId) {
       return failure(400, "VALIDATION_ERROR", "Kontrak untuk proyek ini belum ditemukan.");
     }
 
+    if (!resolvedReceiverId) {
+      return failure(400, "VALIDATION_ERROR", "Penerima ulasan (Receiver ID) tidak ditemukan.");
+    }
+
+    const finalReceiverId: string = resolvedReceiverId;
+    const finalContractId: string = resolvedContractId;
+    const resolvedRoleType = roleType ?? (auth.user.id === contract?.clientId ? "CLIENT_TO_TALENT" : "TALENT_TO_CLIENT");
+
     // Check existing review
     const existing = await prisma.review.findFirst({
       where: {
         projectId,
         authorId: auth.user.id,
-        receiverId,
+        receiverId: finalReceiverId,
       },
     });
 
@@ -52,20 +75,20 @@ export async function POST(request: Request) {
     const review = await prisma.review.create({
       data: {
         projectId,
-        contractId: resolvedContractId,
+        contractId: finalContractId,
         authorId: auth.user.id,
-        receiverId,
+        receiverId: finalReceiverId,
         rating,
         comment,
-        roleType,
+        roleType: resolvedRoleType,
       },
     });
 
     // If review is for talent, recalculate talent's rating
-    if (roleType === "CLIENT_TO_TALENT") {
+    if (resolvedRoleType === "CLIENT_TO_TALENT") {
       const talentReviews = await prisma.review.findMany({
         where: {
-          receiverId,
+          receiverId: finalReceiverId,
           roleType: "CLIENT_TO_TALENT",
         },
       });
@@ -74,7 +97,7 @@ export async function POST(request: Request) {
         talentReviews.reduce((acc, curr) => acc + curr.rating, 0) / talentReviews.length;
 
       const talentUser = await prisma.user.findUnique({
-        where: { id: receiverId },
+        where: { id: finalReceiverId },
         include: { talentProfile: true },
       });
 
@@ -91,7 +114,7 @@ export async function POST(request: Request) {
     // Create notification for receiver
     await prisma.notification.create({
       data: {
-        userId: receiverId,
+        userId: finalReceiverId,
         title: "Ulasan Baru Diterima",
         message: `${auth.user.name} memberikan penilaian ★ ${rating}/5: "${comment.slice(0, 100)}"`,
         type: "NEW_REVIEW",
