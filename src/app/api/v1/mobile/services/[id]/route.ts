@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { apiError, failure, single } from "@/lib/mobile/http";
+import { apiError, failure, parseStringList, single } from "@/lib/mobile/http";
 export async function GET(
   _: Request,
   context: { params: Promise<{ id: string }> },
@@ -34,6 +34,7 @@ export async function GET(
     if (!r) return failure(404, "NOT_FOUND", "Service not found.");
     return single({
       ...r,
+      features: parseStringList(r.features),
       startingPrice: Math.round(r.startingPrice),
       provider: {
         id: r.talentProfile.user.id,

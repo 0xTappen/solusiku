@@ -1,10 +1,11 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   apiError,
   failure,
   paginated,
   parsePagination,
-  single,
+  parseStringList,
 } from "@/lib/mobile/http";
 export async function GET(request: Request) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     if (!p) return failure(400, "VALIDATION_ERROR", "Invalid pagination.");
     const q = (u.searchParams.get("q") ?? "").trim().slice(0, 120),
       category = u.searchParams.get("category");
-    const where: any = {
+    const where: Prisma.ServiceWhereInput = {
       isActive: true,
       ...(category ? { category } : {}),
       ...(q
@@ -68,7 +69,7 @@ export async function GET(request: Request) {
         deliveryDays: r.deliveryDays,
         revisionCount: r.revisionCount,
         coverImage: r.coverImage,
-        features: r.features,
+        features: parseStringList(r.features),
         provider: {
           id: r.talentProfile.user.id,
           name: r.talentProfile.user.name,

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { apiError, failure, single } from "@/lib/mobile/http";
+import { apiError, failure, parseStringList, single } from "@/lib/mobile/http";
 export async function GET(
   _: Request,
   context: { params: Promise<{ id: string }> },
@@ -52,7 +52,7 @@ export async function GET(
         title: x.title,
         description: x.description,
         category: x.category,
-        technologyStack: x.tags,
+        technologyStack: parseStringList(x.tags),
         imageUrl: x.imageUrl,
       })),
       rating: r.rating,

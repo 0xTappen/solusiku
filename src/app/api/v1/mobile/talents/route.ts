@@ -1,10 +1,11 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   apiError,
-  authenticateMobile,
   failure,
   paginated,
   parsePagination,
+  parseStringList,
 } from "@/lib/mobile/http";
 export async function GET(request: Request) {
   try {
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
           "VALIDATION_ERROR",
           "Numeric filters must be valid numbers.",
         );
-    const where: any = {
+    const where: Prisma.TalentProfileWhereInput = {
       user: { role: "TALENT", isActive: true },
       ...(category ? { category } : {}),
       ...(availability ? { availabilityStatus: availability } : {}),
@@ -133,7 +134,7 @@ export async function GET(request: Request) {
           title: x.title,
           description: x.description,
           category: x.category,
-          technologyStack: x.tags,
+          technologyStack: parseStringList(x.tags),
           imageUrl: x.imageUrl,
         })),
         rating: r.rating,

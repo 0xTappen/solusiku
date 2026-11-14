@@ -54,7 +54,8 @@ export async function authenticateMobile(
         isVerified: user.isVerified,
       },
     };
-  } catch {
+  } catch (error) {
+    console.error("authenticateMobile verification error:", error);
     return {
       response: failure(
         401,
@@ -63,6 +64,23 @@ export async function authenticateMobile(
       ),
     };
   }
+}
+
+export function parseStringList(val: unknown): string[] {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.map(String).filter(Boolean);
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+      } catch {}
+    }
+    return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 export function apiError(error: unknown) {
