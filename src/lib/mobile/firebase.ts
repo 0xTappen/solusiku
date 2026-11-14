@@ -1,65 +1,74 @@
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { ExternalAccountClient } from "google-auth-library";
-import type { IdentityPoolClientOptions } from "google-auth-library/build/src/auth/identitypoolclient";
-import { getVercelOidcToken } from "@vercel/oidc";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-function getFirebaseApp() {
-  const existing = getApps()[0];
-  if (existing) return existing;
+const jwks = createRemoteJWKSet(
+  new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+  ),
+);
+
+export async function provisionFirebaseUser(email: string, password: string) {
   const projectId = process.env.FIREBASE_PROJECT_ID;
-  const serviceAccountEmail = process.env.GCP_WIF_SERVICE_ACCOUNT_EMAIL;
-  const audience = process.env.GCP_WIF_AUDIENCE;
-  const missing = [
-    ["FIREBASE_PROJECT_ID", projectId],
-    ["GCP_WIF_SERVICE_ACCOUNT_EMAIL", serviceAccountEmail],
-    ["GCP_WIF_AUDIENCE", audience],
-  ]
-    .filter(([, value]) => !value)
-    .map(([name]) => name);
-  if (missing.length)
-    throw new Error(
-      `Firebase Admin WIF configuration is incomplete; missing: ${missing.join(", ")}`,
-    );
+  const apiKey = process.env.FIREBASE_WEB_API_KEY;
+  if (!projectId || !apiKey) {
+    throw new Error("Firebase Auth configuration is incomplete.");
+  }
 
-  const client = ExternalAccountClient.fromJSON({
-    type: "external_account",
-    audience,
-    subject_token_type: "urn:ietf:params:oauth:token-type:id_token",
-    token_url: "https://sts.googleapis.com/v1/token",
-    service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${serviceAccountEmail}:generateAccessToken`,
-    scopes: ["https://www.googleapis.com/auth/cloud-platform"],
-    subject_token_supplier: {
-      getSubjectToken: async () =>
-        getVercelOidcToken(),
+  const payload = { email, password, returnSecureToken: true };
+  const signIn = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
     },
-  } as IdentityPoolClientOptions);
-  if (!client)
-    throw new Error("Firebase Admin WIF client could not initialize");
+  );
+  if (signIn.ok) {
+    const result = (await signIn.json()) as { localId?: string };
+    if (result.localId) return result.localId;
+    throw new Error("Firebase Auth returned no user ID.");
+  }
 
-  return initializeApp({
-    credential: {
-      getAccessToken: async () => {
-        const result = await client.getAccessToken();
-        if (!result.token)
-          throw new Error("Firebase Admin WIF access token unavailable");
-        const expiresAt =
-          (result.res?.data as { expiry_date?: number } | undefined)
-            ?.expiry_date ?? Date.now() + 3600_000;
-        return {
-          access_token: result.token,
-          expires_in: Math.max(1, Math.floor((expiresAt - Date.now()) / 1000)),
-        };
-      },
+  const signInError = (await signIn.json().catch(() => ({}))) as {
+    error?: { message?: string };
+  };
+  if (signInError.error?.message !== "EMAIL_NOT_FOUND") {
+    if (
+      signInError.error?.message === "INVALID_PASSWORD" ||
+      signInError.error?.message === "INVALID_LOGIN_CREDENTIALS"
+    ) {
+      throw new Error("FIREBASE_ACCOUNT_LINK_REQUIRED");
+    }
+    throw new Error("Firebase Auth sign-in request failed.");
+  }
+
+  const signUp = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
     },
-    projectId,
-  });
-}
-
-export function getFirebaseAdminApp() {
-  return getFirebaseApp();
+  );
+  const result = (await signUp.json().catch(() => ({}))) as {
+    localId?: string;
+  };
+  if (!signUp.ok || !result.localId) {
+    throw new Error("Firebase Auth account provisioning failed.");
+  }
+  return result.localId;
 }
 
 export async function verifyFirebaseIdToken(token: string) {
-  return getAuth(getFirebaseApp()).verifyIdToken(token, true);
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  if (!projectId) throw new Error("FIREBASE_PROJECT_ID is not configured.");
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: `https://securetoken.google.com/${projectId}`,
+    audience: projectId,
+  });
+  if (typeof payload.sub !== "string" || !payload.sub) {
+    throw new Error("Firebase ID token has no user ID.");
+  }
+  return { ...payload, uid: payload.sub };
 }

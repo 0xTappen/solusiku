@@ -1,9 +1,8 @@
-import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
-import { getFirebaseAdminApp } from "@/lib/mobile/firebase";
-import { apiError, failure, single } from "@/lib/mobile/http";
+import { provisionFirebaseUser } from "@/lib/mobile/firebase";
+import { failure, single } from "@/lib/mobile/http";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -40,61 +39,48 @@ export async function POST(request: Request) {
         "This account cannot sign in to the mobile app.",
       );
 
-    const firebaseAuth = getAuth(getFirebaseAdminApp());
-    let firebaseUser;
-    let isNewFirebaseUser = false;
+    let firebaseUid: string;
     try {
-      firebaseUser = await firebaseAuth.getUserByEmail(email);
+      firebaseUid = await provisionFirebaseUser(email, parsed.data.password);
     } catch (error) {
-      if ((error as { code?: string }).code !== "auth/user-not-found")
-        throw error;
-      // Provision only after validating the existing Solusiku password above.
-      firebaseUser = await firebaseAuth.createUser({
-        email,
-        password: parsed.data.password,
-        displayName: user.name,
-        emailVerified: false,
-      });
-      isNewFirebaseUser = true;
+      if (
+        error instanceof Error &&
+        error.message === "FIREBASE_ACCOUNT_LINK_REQUIRED"
+      ) {
+        return failure(
+          409,
+          "FIREBASE_ACCOUNT_LINK_REQUIRED",
+          "Sign in to Firebase first using the same email and password, then retry mobile login.",
+        );
+      }
+      throw error;
     }
-    if (firebaseUser.disabled)
-      return failure(403, "ACCOUNT_DISABLED", "This account is disabled.");
 
-    const mapping = await prisma.firebaseAccount.findFirst({
-      where: { OR: [{ firebaseUid: firebaseUser.uid }, { userId: user.id }] },
+    const linked = await prisma.firebaseAccount.findFirst({
+      where: { OR: [{ firebaseUid }, { userId: user.id }] },
     });
     if (
-      mapping &&
-      (mapping.firebaseUid !== firebaseUser.uid || mapping.userId !== user.id)
+      linked &&
+      (linked.firebaseUid !== firebaseUid || linked.userId !== user.id)
     )
       return failure(
         409,
         "ACCOUNT_ALREADY_LINKED",
-        "This account is linked to a different Firebase identity.",
+        "This account or Firebase identity is already linked to a different account.",
       );
-    if (!mapping) {
-      if (!isNewFirebaseUser)
-        return failure(
-          409,
-          "ACCOUNT_LINK_REQUIRED",
-          "An existing Firebase identity requires the verified account-link flow.",
-        );
+    if (!linked)
       await prisma.firebaseAccount.create({
-        data: { firebaseUid: firebaseUser.uid, userId: user.id },
+        data: { firebaseUid, userId: user.id },
       });
-    }
 
-    const customToken = await firebaseAuth.createCustomToken(firebaseUser.uid);
     return single({
-      customToken,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
+      firebaseUid,
+      email: user.email,
+      name: user.name,
+      role: user.role,
     });
   } catch (error) {
-    return apiError(error);
+    console.error("Mobile Firebase Auth login failed", error);
+    return failure(500, "INTERNAL_ERROR", "Login service is unavailable.");
   }
 }
