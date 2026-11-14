@@ -24,6 +24,28 @@ tags:
   - name: Proposals
   - name: Milestones
 paths:
+  /api/v1/mobile/auth/login:
+    post:
+      tags: [Auth & Profile]
+      summary: Sign in with an existing Solusiku web account for mobile
+      description: Validates the existing Solusiku email and password, provisions a matching Firebase identity when needed, and returns a Firebase custom token. Firebase Admin credentials and database mapping must be configured server-side.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Firebase custom token and Solusiku user profile
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Account identity is already linked elsewhere }
   /api/v1/mobile/auth/link:
     post:
       tags: [Auth & Profile]
@@ -34,19 +56,48 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [idToken], properties: { idToken: { type: string } } }
+            schema:
+              {
+                type: object,
+                required: [idToken],
+                properties: { idToken: { type: string } },
+              }
       responses:
-        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { description: Mapping exists, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        "201":
+          {
+            description: Linked,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Success" } },
+              },
+          }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          {
+            description: Mapping exists,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Error" } },
+              },
+          }
   /api/v1/mobile/me:
     get:
       tags: [Auth & Profile]
       summary: Get authenticated profile
       security: [{ bearerAuth: [] }]
       responses:
-        '200': { description: Profile, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        "200":
+          {
+            description: Profile,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Success" } },
+              },
+          }
+        "401": { $ref: "#/components/responses/Unauthorized" }
     patch:
       tags: [Auth & Profile]
       summary: Update profile fields for the authenticated user
@@ -60,31 +111,77 @@ paths:
               additionalProperties: false
               properties:
                 name: { type: string, minLength: 2, maxLength: 100 }
-                avatarUrl: { type: [string, 'null'], format: uri }
-                city: { type: [string, 'null'], maxLength: 100 }
-                bio: { type: [string, 'null'], maxLength: 2000 }
-                professionalTitle: { type: string, minLength: 2, maxLength: 120, description: Talent only }
-                businessName: { type: string, minLength: 2, maxLength: 160, description: Client only }
+                avatarUrl: { type: [string, "null"], format: uri }
+                city: { type: [string, "null"], maxLength: 100 }
+                bio: { type: [string, "null"], maxLength: 2000 }
+                professionalTitle:
+                  {
+                    type: string,
+                    minLength: 2,
+                    maxLength: 120,
+                    description: Talent only,
+                  }
+                businessName:
+                  {
+                    type: string,
+                    minLength: 2,
+                    maxLength: 160,
+                    description: Client only,
+                  }
       responses:
-        '200': { description: Updated profile, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        "200":
+          {
+            description: Updated profile,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Success" } },
+              },
+          }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/mobile/projects:
     get:
       tags: [Projects]
       summary: Browse public projects
       parameters:
-        - { $ref: '#/components/parameters/Page' }
-        - { $ref: '#/components/parameters/Limit' }
-        - { name: q, in: query, schema: { type: string }, description: Search title and description }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+        - {
+            name: q,
+            in: query,
+            schema: { type: string },
+            description: Search title and description,
+          }
         - { name: category, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { type: string, enum: [OPEN, IN_PROGRESS, COMPLETED] } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: string, enum: [OPEN, IN_PROGRESS, COMPLETED] },
+          }
         - { name: minBudget, in: query, schema: { type: number, minimum: 0 } }
         - { name: maxBudget, in: query, schema: { type: number, minimum: 0 } }
-        - { name: sort, in: query, schema: { type: string, enum: [newest, budget-asc, budget-desc], default: newest } }
+        - {
+            name: sort,
+            in: query,
+            schema:
+              {
+                type: string,
+                enum: [newest, budget-asc, budget-desc],
+                default: newest,
+              },
+          }
       responses:
-        '200': { description: Paginated projects, content: { application/json: { schema: { $ref: '#/components/schemas/Paginated' } } } }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        "200":
+          {
+            description: Paginated projects,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Paginated" } },
+              },
+          }
+        "400": { $ref: "#/components/responses/BadRequest" }
     post:
       tags: [Projects]
       summary: Create a project (CLIENT)
@@ -96,52 +193,84 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, description, category, budgetMin, budgetMax, estimatedDuration]
+              required:
+                [
+                  title,
+                  description,
+                  category,
+                  budgetMin,
+                  budgetMax,
+                  estimatedDuration,
+                ]
               properties:
                 title: { type: string, minLength: 5 }
                 description: { type: string, minLength: 20 }
                 category: { type: string }
                 budgetMin: { type: integer, minimum: 50000 }
                 budgetMax: { type: integer, minimum: 50000 }
-                complexityLevel: { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] }
+                complexityLevel:
+                  { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] }
                 estimatedDuration: { type: string }
       responses:
-        '201': { description: Created project }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "201": { description: Created project }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/mobile/projects/{id}:
     get:
       tags: [Projects]
       summary: Get a public project
-      parameters: [{ $ref: '#/components/parameters/Id' }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
       responses:
-        '200': { description: Project }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: Project }
+        "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [Projects]
       summary: Update an owned DRAFT or OPEN project (CLIENT)
       description: Only whitelisted project fields can be changed.
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, properties: { title: { type: string }, description: { type: string }, category: { type: string }, budgetMin: { type: integer }, budgetMax: { type: integer }, complexityLevel: { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] }, estimatedDuration: { type: string } } }
-      responses: { '200': { description: Updated project }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' } }
+            schema:
+              {
+                type: object,
+                properties:
+                  {
+                    title: { type: string },
+                    description: { type: string },
+                    category: { type: string },
+                    budgetMin: { type: integer },
+                    budgetMax: { type: integer },
+                    complexityLevel:
+                      { type: string, enum: [ENTRY, INTERMEDIATE, EXPERT] },
+                    estimatedDuration: { type: string },
+                  },
+              }
+      responses:
+        {
+          "200": { description: Updated project },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/me/projects:
     get:
       tags: [Projects]
       summary: List projects owned by current client
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Paginated owned projects } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses: { "200": { description: Paginated owned projects } }
   /api/v1/mobile/talents:
     get:
       tags: [Talents]
       summary: Search talent profiles
       parameters:
-        - { $ref: '#/components/parameters/Page' }
-        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
         - { name: q, in: query, schema: { type: string } }
         - { name: category, in: query, schema: { type: string } }
         - { name: skill, in: query, schema: { type: string } }
@@ -151,43 +280,68 @@ paths:
         - { name: minRate, in: query, schema: { type: number } }
         - { name: maxRate, in: query, schema: { type: number } }
         - { name: minExperience, in: query, schema: { type: integer } }
-      responses: { '200': { description: Paginated talents } }
+      responses: { "200": { description: Paginated talents } }
   /api/v1/mobile/talents/{id}:
     get:
       tags: [Talents]
       summary: Get a public talent profile
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Talent profile }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Talent profile },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/businesses:
     get:
       tags: [Businesses]
       summary: Browse UMKM businesses
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }, { name: q, in: query, schema: { type: string } }, { name: industry, in: query, schema: { type: string } }, { name: location, in: query, schema: { type: string } }]
-      responses: { '200': { description: Paginated businesses } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+          { name: q, in: query, schema: { type: string } },
+          { name: industry, in: query, schema: { type: string } },
+          { name: location, in: query, schema: { type: string } },
+        ]
+      responses: { "200": { description: Paginated businesses } }
   /api/v1/mobile/businesses/{id}:
     get:
       tags: [Businesses]
       summary: Get public business details
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Business detail }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Business detail },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/services:
     get:
       tags: [Services]
       summary: Browse active IT services
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }, { name: q, in: query, schema: { type: string } }, { name: category, in: query, schema: { type: string } }]
-      responses: { '200': { description: Paginated services } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+          { name: q, in: query, schema: { type: string } },
+          { name: category, in: query, schema: { type: string } },
+        ]
+      responses: { "200": { description: Paginated services } }
   /api/v1/mobile/services/{id}:
     get:
       tags: [Services]
       summary: Get service by ID or slug
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Service detail }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Service detail },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/me/portfolio:
     get:
       tags: [Portfolio]
       summary: List current talent portfolio
       security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Portfolio entries } }
+      responses: { "200": { description: Portfolio entries } }
     post:
       tags: [Portfolio]
       summary: Add portfolio metadata (TALENT)
@@ -199,7 +353,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, description, category, storagePath, fileName, contentType, sizeBytes]
+              required:
+                [
+                  title,
+                  description,
+                  category,
+                  storagePath,
+                  fileName,
+                  contentType,
+                  sizeBytes,
+                ]
               properties:
                 title: { type: string }
                 description: { type: string }
@@ -209,28 +372,81 @@ paths:
                 fileName: { type: string }
                 contentType: { type: string }
                 sizeBytes: { type: integer }
-      responses: { '201': { description: Portfolio created }, '403': { $ref: '#/components/responses/Forbidden' } }
+      responses:
+        {
+          "201": { description: Portfolio created },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        }
   /api/v1/mobile/me/portfolio/{id}:
     delete:
       tags: [Portfolio]
       summary: Delete own portfolio entry (TALENT)
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Deleted }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Deleted },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/notifications:
     get:
       tags: [Notifications]
       summary: List own notifications
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Notifications } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses: { "200": { description: Notifications } }
   /api/v1/mobile/notifications/{id}/read:
     patch:
       tags: [Notifications]
       summary: Mark own notification as read
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Updated }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Updated },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
+  /api/v1/mobile/messages:
+    get:
+      tags: [Auth & Profile]
+      summary: List own conversations or messages in a participating conversation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: conversationId, in: query, schema: { type: string } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        {
+          "200": { description: Paginated conversations or messages },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
+    post:
+      tags: [Auth & Profile]
+      summary: Send a message in an owned conversation or start one with an opposite-role recipient
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                conversationId: { type: string }
+                recipientId: { type: string }
+                projectId: { type: string }
+                content: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        {
+          "201": { description: Message created },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/devices:
     post:
       tags: [Devices]
@@ -248,33 +464,50 @@ paths:
                 deviceId: { type: string }
                 fcmToken: { type: string, writeOnly: true }
                 platform: { type: string, enum: [ANDROID, IOS] }
-      responses: { '201': { description: Device registered } }
+      responses: { "201": { description: Device registered } }
     get:
       tags: [Devices]
       summary: List own registered devices
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Device list; tokens are never returned } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        { "200": { description: Device list; tokens are never returned } }
   /api/v1/mobile/devices/{id}:
     delete:
       tags: [Devices]
       summary: Remove own device
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses: { '200': { description: Deleted }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        {
+          "200": { description: Deleted },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
   /api/v1/mobile/me/proposals:
     get:
       tags: [Proposals]
       summary: List own proposals (TALENT) or proposals for owned projects (CLIENT)
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Paginated proposals }, '403': { $ref: '#/components/responses/Forbidden' } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        {
+          "200": { description: Paginated proposals },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        }
   /api/v1/mobile/projects/{id}/proposals:
     post:
       tags: [Proposals]
       summary: Submit proposal (TALENT)
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
         content:
@@ -288,20 +521,42 @@ paths:
                 proposedDuration: { type: string }
                 aiAssisted: { type: boolean, default: false }
                 milestonesPlan: { type: string }
-      responses: { '201': { description: Proposal created }, '409': { description: Duplicate proposal } }
+      responses:
+        {
+          "201": { description: Proposal created },
+          "409": { description: Duplicate proposal },
+        }
     get:
       tags: [Proposals]
       summary: List proposals for an owned project (CLIENT)
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Paginated proposals }, '403': { $ref: '#/components/responses/Forbidden' } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Id" },
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        {
+          "200": { description: Paginated proposals },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        }
   /api/v1/mobile/projects/{id}/milestones:
     get:
       tags: [Milestones]
       summary: Read milestones for participating project users
       security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }]
-      responses: { '200': { description: Paginated milestone data }, '404': { $ref: '#/components/responses/NotFound' } }
+      parameters:
+        [
+          { $ref: "#/components/parameters/Id" },
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        {
+          "200": { description: Paginated milestone data },
+          "404": { $ref: "#/components/responses/NotFound" },
+        }
 components:
   securitySchemes:
     bearerAuth:
@@ -315,31 +570,83 @@ components:
       name: solusiku_token
       description: Existing authenticated Solusiku web session; used only for account linking.
   parameters:
-    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+    Page:
+      {
+        name: page,
+        in: query,
+        schema: { type: integer, minimum: 1, default: 1 },
+      }
+    Limit:
+      {
+        name: limit,
+        in: query,
+        schema: { type: integer, minimum: 1, maximum: 50, default: 12 },
+      }
     Id: { name: id, in: path, required: true, schema: { type: string } }
   schemas:
-    Success: { type: object, required: [success, data], properties: { success: { type: boolean, const: true }, data: {} } }
-    Error: { type: object, required: [success, error], properties: { success: { type: boolean, const: false }, error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } } }
-    Paginated: { type: object, required: [success, data, meta], properties: { success: { type: boolean, const: true }, data: { type: array, items: {} }, meta: { type: object, required: [page, limit, total, totalPages, hasNextPage], properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer }, totalPages: { type: integer }, hasNextPage: { type: boolean } } } } }
+    Success:
+      {
+        type: object,
+        required: [success, data],
+        properties: { success: { type: boolean, const: true }, data: {} },
+      }
+    Error:
+      {
+        type: object,
+        required: [success, error],
+        properties:
+          {
+            success: { type: boolean, const: false },
+            error:
+              {
+                type: object,
+                required: [code, message],
+                properties:
+                  { code: { type: string }, message: { type: string } },
+              },
+          },
+      }
+    Paginated:
+      {
+        type: object,
+        required: [success, data, meta],
+        properties:
+          {
+            success: { type: boolean, const: true },
+            data: { type: array, items: {} },
+            meta:
+              {
+                type: object,
+                required: [page, limit, total, totalPages, hasNextPage],
+                properties:
+                  {
+                    page: { type: integer },
+                    limit: { type: integer },
+                    total: { type: integer },
+                    totalPages: { type: integer },
+                    hasNextPage: { type: boolean },
+                  },
+              },
+          },
+      }
   responses:
     BadRequest:
       description: Invalid input
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: Missing or invalid Firebase token or web session
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: Insufficient role or resource permission
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: Resource not found
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema: { $ref: "#/components/schemas/Error" }
