@@ -15,9 +15,15 @@ const messageSchema = z
     conversationId: z.string().trim().min(1).max(100).optional(),
     recipientId: z.string().trim().min(1).max(100).optional(),
     projectId: z.string().trim().min(1).max(100).optional(),
-    content: z.string().trim().min(1).max(5000),
+    content: z.string().trim().max(5000).default(""),
+    attachmentUrl: z.string().trim().url().optional(),
+    attachmentName: z.string().trim().max(255).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (val) => val.content.length > 0 || Boolean(val.attachmentUrl),
+    "Content or attachmentUrl must be provided",
+  );
 
 export async function GET(request: Request) {
   try {
@@ -158,7 +164,9 @@ export async function POST(request: Request) {
         data: {
           conversationId: conversation.id,
           senderId: auth.user.id,
-          content: input.content,
+          content: input.content || (input.attachmentName ? `[Lampiran: ${input.attachmentName}]` : "[Lampiran berkas]"),
+          attachmentUrl: input.attachmentUrl ?? null,
+          attachmentName: input.attachmentName ?? null,
         },
         include: {
           sender: {
