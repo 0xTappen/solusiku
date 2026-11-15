@@ -1,5 +1,5 @@
 ﻿import { prisma } from "@/lib/prisma";
-import { createMilestonePayment } from "@/lib/payment";
+import { createMilestonePayment, expireMilestonePayment } from "@/lib/payment";
 import { apiError, authenticateMobile, failure, single } from "@/lib/mobile/http";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -13,15 +13,55 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return failure(400, "VALIDATION_ERROR", "milestoneId is required.");
     const milestone = await prisma.milestone.findFirst({
       where: { id: body.milestoneId.trim(), projectId: id, contract: { clientId: auth.user.id } },
-      select: { id: true, status: true, contract: { select: { id: true, status: true } } },
+      select: { id: true, status: true, amount: true, contract: { select: { id: true, status: true } } },
     });
     if (!milestone) return failure(404, "NOT_FOUND", "Milestone not found.");
-    if (milestone.status !== "PENDING" || milestone.contract.status !== "ACTIVE" ||
+
+    if (milestone.contract.status !== "ACTIVE" ||
         await prisma.dispute.count({ where: { contractId: milestone.contract.id,
           status: { in: ["OPEN", "UNDER_REVIEW"] } } }))
       return failure(409, "CONFLICT", "Milestone cannot be paid on its current status or during dispute.");
+
+    // If already PAYMENT_PENDING, check if valid pending payment exists to resume
+    if (milestone.status === "PAYMENT_PENDING") {
+      const existingPayment = await prisma.payment.findFirst({
+        where: {
+          transaction: { milestoneId: milestone.id },
+          status: "PENDING",
+        },
+        orderBy: { createdAt: "desc" },
+        select: { paymentUrl: true, orderId: true, amount: true },
+      });
+
+      if (existingPayment?.paymentUrl) {
+        const redirect = new URL(existingPayment.paymentUrl);
+        if (["app.midtrans.com", "app.sandbox.midtrans.com"].includes(redirect.hostname)) {
+          return single({
+            paymentUrl: existingPayment.paymentUrl,
+            orderId: existingPayment.orderId,
+            amount: existingPayment.amount,
+            status: "PAYMENT_PENDING",
+          }, 200);
+        }
+      }
+
+      // If existing payment record was corrupted/missing URL, expire it so a fresh one can be created
+      if (existingPayment?.orderId) {
+        await expireMilestonePayment(existingPayment.orderId, "FAILED").catch(() => null);
+      } else {
+        await prisma.milestone.update({
+          where: { id: milestone.id },
+          data: { status: "PENDING" },
+        }).catch(() => null);
+      }
+    }
+
+    if (milestone.status !== "PENDING")
+      return failure(409, "CONFLICT", "Milestone cannot be paid on its current status.");
+
     if (!process.env.MIDTRANS_SERVER_KEY || process.env.MIDTRANS_SERVER_KEY.includes("Demo"))
       return failure(503, "PAYMENT_UNAVAILABLE", "Midtrans checkout is not configured.");
+
     const result = await createMilestonePayment(milestone.id, auth.user.id, "MIDTRANS");
     const redirect = new URL(result.paymentUrl);
     if (result.isSimulator || redirect.protocol !== "https:" ||
@@ -36,3 +76,46 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 }
 
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const auth = await authenticateMobile(request);
+    if ("response" in auth) return auth.response;
+    if (auth.user.role !== "CLIENT") return failure(403, "FORBIDDEN", "Only clients can cancel milestone checkout.");
+    const { id } = await context.params;
+    const { searchParams } = new URL(request.url);
+    const milestoneId = searchParams.get("milestoneId");
+    if (!milestoneId) return failure(400, "VALIDATION_ERROR", "milestoneId is required.");
+
+    const milestone = await prisma.milestone.findFirst({
+      where: { id: milestoneId, projectId: id, contract: { clientId: auth.user.id } },
+      select: { id: true, status: true },
+    });
+    if (!milestone) return failure(404, "NOT_FOUND", "Milestone not found.");
+
+    if (milestone.status !== "PAYMENT_PENDING") {
+      return single({ message: "Milestone is not pending payment.", status: milestone.status }, 200);
+    }
+
+    const pendingPayment = await prisma.payment.findFirst({
+      where: {
+        transaction: { milestoneId: milestone.id },
+        status: "PENDING",
+      },
+      orderBy: { createdAt: "desc" },
+      select: { orderId: true },
+    });
+
+    if (pendingPayment?.orderId) {
+      await expireMilestonePayment(pendingPayment.orderId, "FAILED");
+    } else {
+      await prisma.milestone.update({
+        where: { id: milestone.id },
+        data: { status: "PENDING" },
+      });
+    }
+
+    return single({ message: "Checkout cancelled successfully.", status: "PENDING" }, 200);
+  } catch (error) {
+    return apiError(error);
+  }
+}
