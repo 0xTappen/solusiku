@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { dispatchNotificationPush } from "@/lib/mobile/push";
 import {
   apiError,
   authenticateMobile,
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
         id: conversationId,
         OR: [{ clientId: auth.user.id }, { talentId: auth.user.id }],
       },
-      select: { id: true },
+      select: { id: true, clientId: true, talentId: true },
     });
     if (!conversation)
       return failure(404, "NOT_FOUND", "Conversation not found.");
@@ -171,6 +172,32 @@ export async function POST(request: Request) {
       });
       return row;
     });
+
+    const recipientUserId =
+      conversation.clientId === auth.user.id
+        ? conversation.talentId
+        : conversation.clientId;
+
+    if (recipientUserId) {
+      const senderName = auth.user.name || "Seseorang";
+      const snippet =
+        input.content.length > 80
+          ? `${input.content.slice(0, 77)}...`
+          : input.content;
+      prisma.notification
+        .create({
+          data: {
+            userId: recipientUserId,
+            title: `Pesan baru dari ${senderName}`,
+            message: snippet,
+            type: "MESSAGE",
+            link: `/messages?conversationId=${conversation.id}`,
+          },
+        })
+        .then((notif) => dispatchNotificationPush(notif))
+        .catch(() => {});
+    }
+
     return single(message, 201);
   } catch (error) {
     return apiError(error);

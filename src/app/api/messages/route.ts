@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { dispatchNotificationPush } from "@/lib/mobile/push";
 
 export async function GET(req: Request) {
   try {
@@ -107,6 +108,31 @@ export async function POST(req: Request) {
       where: { id: conversationId },
       data: { lastMessageAt: new Date() },
     });
+
+    const conv = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { clientId: true, talentId: true },
+    });
+    const recipientUserId = conv
+      ? conv.clientId === user.id
+        ? conv.talentId
+        : conv.clientId
+      : null;
+
+    if (recipientUserId) {
+      const senderName = user.name || "Seseorang";
+      const snippet = content.length > 80 ? `${content.slice(0, 77)}...` : content;
+      const notif = await prisma.notification.create({
+        data: {
+          userId: recipientUserId,
+          title: `Pesan baru dari ${senderName}`,
+          message: snippet,
+          type: "MESSAGE",
+          link: `/messages?conversationId=${conversationId}`,
+        },
+      });
+      dispatchNotificationPush(notif).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, message });
   } catch (error) {
