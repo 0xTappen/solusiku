@@ -134,10 +134,28 @@ export async function generateWithOpenCode(
   const timeoutMs = options?.timeoutMs || config.timeoutMs;
   const modelId = options?.model || config.modelId;
   const providerId = options?.providerId || config.providerId;
-
-  const endpoint = `${config.apiUrl}/api/experimental/generate`;
   const startTime = Date.now();
 
+  const hasOpenCode = Boolean(process.env.OPENCODE_API_KEY?.trim() || process.env.OPENCODE_API_URL?.trim());
+
+  // If OpenCode is not explicitly configured or offline, prioritize Google Gemini
+  if (!hasOpenCode && isGeminiConfigured()) {
+    try {
+      const geminiRes = await generateWithGemini(prompt, { json: true, timeoutMs });
+      const latencyMs = Date.now() - startTime;
+      const estimatedTokens = Math.ceil((prompt.length + geminiRes.text.length) / 4);
+      return {
+        text: geminiRes.text,
+        latencyMs,
+        tokenUsage: estimatedTokens,
+        modelUsed: `Google Gemini (${geminiRes.model})`,
+      };
+    } catch (geminiErr: any) {
+      console.warn("Direct Gemini execution in OpenCode client failed:", geminiErr);
+    }
+  }
+
+  const endpoint = `${config.apiUrl}/api/experimental/generate`;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
