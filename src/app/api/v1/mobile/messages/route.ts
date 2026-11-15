@@ -43,6 +43,17 @@ export async function GET(request: Request) {
       });
       if (!conversation)
         return failure(404, "NOT_FOUND", "Conversation not found.");
+
+      // Mark unread messages in this conversation as read for the current user
+      await prisma.message.updateMany({
+        where: {
+          conversationId,
+          senderId: { not: auth.user.id },
+          isRead: false,
+        },
+        data: { isRead: true },
+      });
+
       const [rows, total] = await prisma.$transaction([
         prisma.message.findMany({
           where: { conversationId },
@@ -73,11 +84,27 @@ export async function GET(request: Request) {
           talent: { select: { id: true, name: true, avatarUrl: true } },
           project: { select: { id: true, title: true, status: true } },
           messages: { orderBy: { createdAt: "desc" }, take: 1 },
+          _count: {
+            select: {
+              messages: {
+                where: {
+                  isRead: false,
+                  senderId: { not: auth.user.id },
+                },
+              },
+            },
+          },
         },
       }),
       prisma.conversation.count({ where }),
     ]);
-    return paginated(rows, page.page, page.limit, total);
+
+    const formattedRows = rows.map((row) => ({
+      ...row,
+      unreadCount: row._count?.messages ?? 0,
+    }));
+
+    return paginated(formattedRows, page.page, page.limit, total);
   } catch (error) {
     return apiError(error);
   }
