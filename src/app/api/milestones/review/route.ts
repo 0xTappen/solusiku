@@ -80,13 +80,18 @@ export async function POST(req: Request) {
         );
       }
 
-      const updated = await prisma.milestone.update({
-        where: { id: milestoneId },
-        data: {
-          status: "REVISION_REQUESTED",
-          revisionNotes,
-        },
-      });
+      const revision = await prisma.$transaction(async (tx) => {
+        const activeDisputes = await tx.dispute.count({
+          where: { contractId: milestone.contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } },
+        });
+        if (activeDisputes) throw new Error("Review ditahan karena sengketa aktif");
+        const updated = await tx.milestone.updateMany({
+          where: { id: milestoneId, status: "SUBMITTED", contract: { status: "ACTIVE", clientId: user.id } },
+          data: { status: "REVISION_REQUESTED", revisionNotes },
+        });
+        if (updated.count !== 1) throw new Error("Milestone tidak dapat direvisi pada status saat ini");
+        return tx.milestone.findUniqueOrThrow({ where: { id: milestoneId } });
+      }, { isolationLevel: "Serializable" });
 
       // Notify Talent
       await prisma.notification.create({
@@ -110,14 +115,14 @@ export async function POST(req: Request) {
       return NextResponse.json({
         success: true,
         action: "REVISION_REQUESTED",
-        milestone: updated,
+        milestone: revision,
         message: "Permintaan revisi berhasil dikirim ke talenta.",
       });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Milestone review error:", error);
     return NextResponse.json(
-      { error: error?.message || "Gagal memproses review milestone" },
+      { error: error instanceof Error ? error.message : "Gagal memproses review milestone" },
       { status: 500 }
     );
   }

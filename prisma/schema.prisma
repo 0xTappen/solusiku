@@ -184,6 +184,10 @@ model Portfolio {
   projectUrl      String?
   githubUrl       String?
   imageUrl        String?
+  storagePath     String?
+  fileName        String?
+  contentType     String?
+  sizeBytes       Int?
   completionDate  DateTime?
   tags            String? // Comma-separated tech stack
   createdAt       DateTime      @default(now())
@@ -417,6 +421,7 @@ model Review {
   roleType   String   @default("CLIENT_TO_TALENT") // CLIENT_TO_TALENT, TALENT_TO_CLIENT
   createdAt  DateTime @default(now())
 
+  @@unique([projectId, authorId])
   @@index([receiverId])
   @@index([projectId])
 }
@@ -622,7 +627,7 @@ model MobileDevice {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceId  String
-  fcmToken  String
+  fcmToken  String   @unique
   platform  String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

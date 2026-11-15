@@ -1,4 +1,4 @@
-openapi: 3.1.0
+﻿openapi: 3.1.0
 info:
   title: Solusiku Mobile API
   version: 1.0.0
@@ -345,7 +345,7 @@ paths:
     post:
       tags: [Portfolio]
       summary: Add portfolio metadata (TALENT)
-      description: Accepts Storage path, not URL. Current implementation only validates that path starts with users/{firebaseUid}/portfolio/; validate Firebase Storage object ownership and metadata server-side before production use.
+      description: Optional Firebase Storage file must be under users/{firebaseUid}/portfolio/, with a verified object MIME type and size. Set FIREBASE_STORAGE_BUCKET for attachment verification.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -358,20 +358,20 @@ paths:
                   title,
                   description,
                   category,
-                  storagePath,
-                  fileName,
-                  contentType,
-                  sizeBytes,
                 ]
               properties:
                 title: { type: string }
                 description: { type: string }
                 category: { type: string }
                 technologyStack: { type: array, items: { type: string } }
-                storagePath: { type: string }
-                fileName: { type: string }
-                contentType: { type: string }
-                sizeBytes: { type: integer }
+                file:
+                  type: object
+                  required: [storagePath, fileName, contentType, sizeBytes]
+                  properties:
+                    storagePath: { type: string }
+                    fileName: { type: string }
+                    contentType: { type: string }
+                    sizeBytes: { type: integer, minimum: 1, maximum: 20971520 }
       responses:
         {
           "201": { description: Portfolio created },
@@ -451,7 +451,7 @@ paths:
     post:
       tags: [Devices]
       summary: Register FCM device token (authenticated user)
-      description: Current implementation stores a SHA-256 digest; an FCM sender must use a separately designed secure token vault. Raw tokens cannot be used for sending after hashing.
+      description: Stores the opaque FCM target server-side for Firebase Admin dispatch; token is never returned by the API.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -476,6 +476,16 @@ paths:
         ]
       responses:
         { "200": { description: Device list; tokens are never returned } }
+    delete:
+      tags: [Devices]
+      summary: Unregister this app installation before sign-out
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: deviceId
+          in: query
+          required: true
+          schema: { type: string }
+      responses: { "200": { description: Device unregistered } }
   /api/v1/mobile/devices/{id}:
     delete:
       tags: [Devices]
@@ -650,3 +660,5 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+
+

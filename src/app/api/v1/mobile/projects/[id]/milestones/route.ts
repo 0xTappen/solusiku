@@ -1,4 +1,7 @@
+﻿import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { releaseMilestonePayout } from "@/lib/payment";
+import { dispatchNotificationPush } from "@/lib/mobile/push";
 import {
   apiError,
   authenticateMobile,
@@ -91,112 +94,84 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const a = await authenticateMobile(request);
-    if ("response" in a) return a.response;
-
+    const auth = await authenticateMobile(request);
+    if ("response" in auth) return auth.response;
     const { id } = await context.params;
-    const body = (await request.json().catch(() => ({}))) as {
-      milestoneId?: string;
-      action?: "SUBMIT" | "APPROVE" | "PAY";
-      submissionUrl?: string;
-      submissionNotes?: string;
-    };
-
-    if (!body.milestoneId || !body.action) {
-      return failure(400, "VALIDATION_ERROR", "milestoneId and action are required.");
-    }
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.milestoneId !== "string" || !body.milestoneId.trim() ||
+        !["PAY", "SUBMIT", "APPROVE"].includes(body.action))
+      return failure(400, "VALIDATION_ERROR", "Valid milestoneId and action are required.");
 
     const milestone = await prisma.milestone.findFirst({
       where: { id: body.milestoneId, projectId: id },
       include: {
-        project: {
-          select: { id: true, title: true, clientId: true, selectedTalentId: true },
-        },
-        contract: {
-          select: { id: true, clientId: true, talentId: true },
-        },
+        contract: { select: { id: true, status: true, clientId: true, talentId: true } },
       },
     });
-
     if (!milestone) return failure(404, "NOT_FOUND", "Milestone not found.");
+    if (milestone.contract.clientId !== auth.user.id && milestone.contract.talentId !== auth.user.id)
+      return failure(404, "NOT_FOUND", "Milestone not found.");
+    if (body.action === "PAY")
+      return failure(400, "USE_CHECKOUT", "Use the verified Midtrans checkout endpoint. No deposit was made.");
+    if (milestone.contract.status !== "ACTIVE" ||
+        await prisma.dispute.count({ where: { contractId: milestone.contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } } }))
+      return failure(409, "DISPUTE_HOLD", "This contract is disputed. Milestone actions are on hold.");
 
     if (body.action === "SUBMIT") {
-      if (a.user.role !== "TALENT" || milestone.contract?.talentId !== a.user.id) {
+      if (auth.user.role !== "TALENT" || milestone.contract.talentId !== auth.user.id)
         return failure(403, "FORBIDDEN", "Only the assigned talent can submit deliverables.");
-      }
-      const updated = await prisma.milestone.update({
-        where: { id: milestone.id },
-        data: {
-          status: "SUBMITTED",
-          submissionUrl: body.submissionUrl ?? null,
-          submissionNotes: body.submissionNotes ?? "Hasil pengerjaan dikirim via Solusiku Mobile",
-        },
-      });
-      await prisma.notification.create({
-        data: {
-          userId: milestone.project.clientId,
-          title: "Hasil Kerja Milestone Diserahkan",
-          message: `Talenta telah menyerahkan deliverable untuk "${milestone.title}". Silakan periksa dan beri persetujuan.`,
-          type: "MILESTONE_SUBMITTED",
-          link: `/me/contracts`,
-        },
-      });
-      return single(updated, 200);
-    }
-
-    if (body.action === "APPROVE") {
-      if (a.user.role !== "CLIENT" || milestone.project.clientId !== a.user.id) {
-        return failure(403, "FORBIDDEN", "Only the project owner can approve milestones.");
-      }
-      const updated = await prisma.milestone.update({
-        where: { id: milestone.id },
-        data: { status: "APPROVED" },
-      });
-
-      // Check if all milestones are approved
-      const remaining = await prisma.milestone.count({
-        where: { projectId: id, status: { not: "APPROVED" } },
-      });
-
-      if (remaining === 0) {
-        if (milestone.contractId) {
-          await prisma.contract.update({
-            where: { id: milestone.contractId },
-            data: { status: "COMPLETED", endDate: new Date() },
-          });
-        }
-        await prisma.project.update({
-          where: { id },
-          data: { status: "COMPLETED" },
+      if (milestone.status !== "FUNDED" && milestone.status !== "REVISION_REQUESTED")
+        return failure(409, "CONFLICT", "Milestone must be funded or awaiting revision.");
+      if (body.submissionUrl !== undefined &&
+          (typeof body.submissionUrl !== "string" || body.submissionUrl.length > 2000))
+        return failure(400, "VALIDATION_ERROR", "Invalid submission URL.");
+      if (body.submissionNotes !== undefined &&
+          (typeof body.submissionNotes !== "string" || body.submissionNotes.length > 5000))
+        return failure(400, "VALIDATION_ERROR", "Invalid submission notes.");
+      const result = await prisma.$transaction(async (tx) => {
+        const contract = await tx.contract.findUnique({ where: { id: milestone.contractId }, select: { status: true } });
+        if (contract?.status !== "ACTIVE" ||
+            await tx.dispute.count({ where: { contractId: milestone.contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } } }))
+          return null;
+        const updated = await tx.milestone.updateMany({
+          where: { id: milestone.id, contractId: milestone.contractId,
+            status: { in: ["FUNDED", "REVISION_REQUESTED"] } },
+          data: { status: "SUBMITTED", submissionUrl: body.submissionUrl || null,
+            submissionNotes: body.submissionNotes || "Hasil pengerjaan dikirim via Solusiku Mobile" },
         });
-      }
-
-      await prisma.notification.create({
-        data: {
-          userId: milestone.contract?.talentId ?? milestone.project.selectedTalentId ?? "",
-          title: "Milestone Disetujui!",
-          message: `Klien telah menyetujui "${milestone.title}". Dana pengerjaan berhasil dilepaskan.`,
-          type: "MILESTONE_APPROVED",
-          link: `/me/contracts`,
-        },
-      });
-
-      return single({ ...updated, contractCompleted: remaining === 0 }, 200);
+        return updated.count ? tx.milestone.findUnique({ where: { id: milestone.id } }) : null;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      if (!result) return failure(409, "CONFLICT", "Milestone changed or contract is disputed.");
+      try {
+        const notification = await prisma.notification.create({ data: {
+          userId: milestone.contract.clientId,
+          title: "Hasil Kerja Milestone Diserahkan",
+          message: `Talenta telah menyerahkan deliverable untuk "${milestone.title}". Silakan periksa.`,
+          type: "MILESTONE_SUBMITTED", link: "/me/contracts",
+        } });
+        await dispatchNotificationPush(notification);
+      } catch (error) { console.error("Milestone notification failed", error); }
+      return single(result);
     }
-
-    if (body.action === "PAY") {
-      if (a.user.role !== "CLIENT" || milestone.project.clientId !== a.user.id) {
-        return failure(403, "FORBIDDEN", "Only the project owner can fund milestones.");
-      }
-      const updated = await prisma.milestone.update({
-        where: { id: milestone.id },
-        data: { status: "FUNDED" },
-      });
-      return single({ ...updated, simulatedPayment: true }, 200);
-    }
-
-    return failure(400, "BAD_REQUEST", "Unsupported action.");
-  } catch (e) {
-    return apiError(e);
+    if (auth.user.role !== "CLIENT" || milestone.contract.clientId !== auth.user.id)
+      return failure(403, "FORBIDDEN", "Only the project owner can approve milestones.");
+    if (milestone.status !== "SUBMITTED")
+      return failure(409, "CONFLICT", "Only submitted milestones can be approved.");
+    const paid = await prisma.payment.count({ where: {
+      status: "PAID", transaction: { milestoneId: milestone.id, contractId: milestone.contractId,
+        status: "SUCCESS", type: "ESCROW_HOLD" },
+    } });
+    if (!paid) return failure(409, "PAYMENT_REQUIRED", "Verified deposit required before approval.");
+    // Shared payout helper performs the atomic release and repeats the guards to close races.
+    const result = await releaseMilestonePayout(milestone.id, auth.user.id);
+    return single({ approved: true, contractCompleted: result.isContractCompleted });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")
+      return failure(409, "CONFLICT", "Milestone changed concurrently. Refresh and retry.");
+    if (error instanceof Error && /disput|status|paid|bayar|pembayaran|sudah|aktif|submitted|funded/i.test(error.message))
+      return failure(409, "CONFLICT", error.message);
+    return apiError(error);
   }
 }
+

@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { prisma } from "@/lib/prisma";
+﻿import { prisma } from "@/lib/prisma";
 import {
   apiError,
   authenticateMobile,
@@ -23,27 +22,18 @@ export async function POST(request: Request) {
       .safeParse(await request.json());
     if (!d.success)
       return failure(400, "VALIDATION_ERROR", "Invalid device registration.");
-    const tokenHash = createHash("sha256")
-      .update(d.data.fcmToken)
-      .digest("hex");
-    const found = await prisma.mobileDevice.findFirst({
-      where: { userId: a.user.id, deviceId: d.data.deviceId },
+    // FCM requires the original opaque token; a hash cannot be used to send.
+    // Transfer token ownership atomically when a device changes accounts.
+    const r = await prisma.$transaction(async (tx) => {
+      await tx.mobileDevice.deleteMany({
+        where: { fcmToken: d.data.fcmToken, NOT: { userId: a.user.id, deviceId: d.data.deviceId } },
+      });
+      return tx.mobileDevice.upsert({
+        where: { userId_deviceId: { userId: a.user.id, deviceId: d.data.deviceId } },
+        update: { fcmToken: d.data.fcmToken, platform: d.data.platform },
+        create: { userId: a.user.id, ...d.data },
+      });
     });
-    let r;
-    if (found)
-      r = await prisma.mobileDevice.update({
-        where: { id: found.id },
-        data: { fcmToken: tokenHash, platform: d.data.platform },
-      });
-    else
-      r = await prisma.mobileDevice.create({
-        data: {
-          userId: a.user.id,
-          deviceId: d.data.deviceId,
-          fcmToken: tokenHash,
-          platform: d.data.platform,
-        },
-      });
     return single(
       {
         id: r.id,
@@ -83,3 +73,28 @@ export async function GET(request: Request) {
     return apiError(e);
   }
 }
+
+
+
+
+// Remove this app installation's registration before Firebase sign-out.
+export async function DELETE(request: Request) {
+  try {
+    const a = await authenticateMobile(request);
+    if ("response" in a) return a.response;
+    const deviceId = new URL(request.url).searchParams.get("deviceId");
+    if (!deviceId || deviceId.length < 8 || deviceId.length > 200)
+      return failure(400, "VALIDATION_ERROR", "Invalid device ID.");
+    await prisma.mobileDevice.deleteMany({ where: { userId: a.user.id, deviceId } });
+    return single({ deleted: true });
+  } catch (e) {
+    return apiError(e);
+  }
+}
+
+
+
+
+
+
+

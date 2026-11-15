@@ -23,6 +23,8 @@ export async function GET(
         createdAt: true,
         updatedAt: true,
         client: { select: { id: true, name: true, avatarUrl: true, city: true, businessProfile: { select: { companyName: true, industry: true } } } },
+        selectedTalentId: true,
+        selectedTalent: { select: { id: true, name: true, avatarUrl: true, talentProfile: { select: { title: true, rating: true } } } },
         _count: { select: { proposals: true } },
       },
     });
@@ -40,6 +42,8 @@ export async function GET(
       createdAt: project.createdAt.toISOString(),
       updatedAt: project.updatedAt.toISOString(),
       client: project.client,
+      selectedTalentId: project.selectedTalentId,
+      selectedTalent: project.selectedTalent,
       proposalCount: project._count.proposals,
     });
   } catch (error) {

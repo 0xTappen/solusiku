@@ -14,7 +14,7 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
   const [selectedDispute, setSelectedDispute] = useState<any | null>(null);
   const [resolutionStatus, setResolutionStatus] = useState("RESOLVED");
   const [resolutionNotes, setResolutionNotes] = useState("");
-  const [refundAmount, setRefundAmount] = useState(0);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,7 +36,7 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
           disputeId: selectedDispute.id,
           resolutionStatus,
           resolutionNotes,
-          refundAmount: Number(refundAmount) || 0,
+          refundAmount: 0,
         }),
       });
 
@@ -164,8 +164,8 @@ export function AdminDisputeTable({ disputes }: { disputes: any[] }) {
                   className="w-full h-10 rounded-xl border border-slate-300 px-3 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                 >
                   <option value="RESOLVED">Mediasi Damai / Pengerjaan Dilanjutkan</option>
-                  <option value="REFUND_CLIENT">Pengembalian Dana Parsial / Penuh ke Klien (Refund)</option>
-                  <option value="PAYOUT_TALENT">Pencairan Dana ke Talenta (Pekerjaan Valid)</option>
+
+
                   <option value="DISMISSED">Tolak Laporan (Tidak Cukup Bukti)</option>
                 </select>
               </div>

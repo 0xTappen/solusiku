@@ -3,9 +3,11 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const SECRET_KEY = new TextEncoder().encode(
-  process.env.JWT_SECRET || "solusiku-secret-key-super-secure-production-ready-2026-very-long"
-);
+function getSecretKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) throw new Error("JWT_SECRET harus disetel minimal 32 karakter");
+  return new TextEncoder().encode(secret);
+}
 
 export const AUTH_COOKIE_NAME = "solusiku_token";
 
@@ -29,12 +31,12 @@ export async function signToken(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(SECRET_KEY);
+    .sign(getSecretKey());
 }
 
 export async function verifyToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET_KEY);
+    const { payload } = await jwtVerify(token, getSecretKey());
     return payload as unknown as SessionPayload;
   } catch {
     return null;
@@ -87,8 +89,8 @@ export async function getCurrentUser() {
 
     if (!user || !user.isActive) return null;
     return user;
-  } catch (error: any) {
-    if (error?.digest === "DYNAMIC_SERVER_USAGE") throw error;
+  } catch (error: unknown) {
+    if (error && typeof error === "object" && "digest" in error && error.digest === "DYNAMIC_SERVER_USAGE") throw error;
     console.error("getCurrentUser error:", error);
     return null;
   }

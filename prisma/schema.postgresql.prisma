@@ -377,6 +377,7 @@ model Review {
   roleType   String   @default("CLIENT_TO_TALENT")
   createdAt  DateTime @default(now())
 
+  @@unique([projectId, authorId])
   @@index([receiverId])
   @@index([projectId])
 }

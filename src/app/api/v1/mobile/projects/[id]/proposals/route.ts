@@ -1,4 +1,6 @@
+﻿import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { dispatchNotificationPush } from "@/lib/mobile/push";
 import {
   apiError,
   authenticateMobile,
@@ -65,7 +67,7 @@ export async function POST(
           createdAt: true,
         },
       });
-      await prisma.notification.create({
+      const notification = await prisma.notification.create({
         data: {
           userId: project.clientId,
           title: "Proposal Baru Masuk!",
@@ -74,6 +76,8 @@ export async function POST(
           link: `/projects/${id}`,
         },
       });
+
+      await dispatchNotificationPush(notification);
       return single(
         {
           ...row,
@@ -82,8 +86,8 @@ export async function POST(
         },
         201,
       );
-    } catch (e: any) {
-      if (e?.code === "P2002")
+    } catch (e: unknown) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
         return failure(
           409,
           "CONFLICT",
@@ -240,7 +244,7 @@ export async function PATCH(
         },
       });
 
-      let parsedPlan: any[] = [];
+      let parsedPlan: Array<{ title?: string; description?: string; amountPercentage?: number }> = [];
       if (proposal.milestonesPlan) {
         try {
           parsedPlan = JSON.parse(proposal.milestonesPlan);
@@ -290,7 +294,7 @@ export async function PATCH(
         });
       }
 
-      await tx.notification.create({
+      const notification = await tx.notification.create({
         data: {
           userId: proposal.talentId,
           title: "Selamat! Penawaran Diterima",
@@ -300,14 +304,15 @@ export async function PATCH(
         },
       });
 
-      return contract;
+      return { contract, notification };
     });
 
+    await dispatchNotificationPush(result.notification);
     return single(
       {
-        contractId: result.id,
-        status: result.status,
-        totalAmount: result.totalAmount,
+        contractId: result.contract.id,
+        status: result.contract.status,
+        totalAmount: result.contract.totalAmount,
       },
       200,
     );
@@ -315,3 +320,7 @@ export async function PATCH(
     return apiError(e);
   }
 }
+
+
+
+

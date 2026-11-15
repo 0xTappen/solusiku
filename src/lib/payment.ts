@@ -55,94 +55,80 @@ export async function createMilestonePayment(
   const amount = milestone.amount;
   const platformFee = Math.round(amount * PLATFORM_FEE_PERCENT);
   const talentEarnings = amount - platformFee;
+  const orderId = `SOL-${milestone.id}-${crypto.randomUUID()}`;
+  const invoiceNumber = `INV-${milestone.id}-${crypto.randomUUID()}`;
 
-  const timestamp = Date.now();
-  const orderId = `SOL-${milestone.id.slice(0, 6)}-${timestamp}`;
-  const invoiceNumber = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-  // Create or reuse Transaction
-  const transaction = await prisma.transaction.create({
-    data: {
-      invoiceNumber,
-      userId,
-      contractId: milestone.contractId,
-      milestoneId: milestone.id,
-      amount,
-      platformFee,
-      netAmount: talentEarnings,
-      type: "ESCROW_HOLD",
-      status: "PENDING",
-      notes: `Pembayaran Milestone: ${milestone.title} (Project: ${milestone.contract.project.title})`,
-    },
-  });
-
+  // Claim the pending milestone together with the local order. A failed insert rolls
+  // the claim back; a second checkout cannot create an independently payable order.
+  await prisma.$transaction(async (tx) => {
+    const claim = await tx.milestone.updateMany({
+      where: { id: milestoneId, status: "PENDING", contract: { status: "ACTIVE", clientId: userId } },
+      data: { status: "PAYMENT_PENDING" },
+    });
+    if (claim.count !== 1) throw new Error("Checkout milestone sudah dibuat atau status berubah.");
+    const created = await tx.transaction.create({
+      data: {
+        invoiceNumber, userId, contractId: milestone.contractId, milestoneId: milestone.id,
+        amount, platformFee, netAmount: talentEarnings, type: "ESCROW_HOLD", status: "PENDING",
+        notes: `Pembayaran Milestone: ${milestone.title} (Project: ${milestone.contract.project.title})`,
+      },
+    });
+    await tx.payment.create({
+      data: { transactionId: created.id, orderId, paymentGateway: "MIDTRANS", amount, status: "PENDING" },
+    });
+  }, { isolationLevel: "Serializable" });
   // Check if Midtrans keys are set for actual sandbox checkout
   const midtransServerKey = process.env.MIDTRANS_SERVER_KEY;
-  const hasRealMidtrans = midtransServerKey && !midtransServerKey.includes("Demo");
-
+  if (!midtransServerKey) throw new Error("Pembayaran Midtrans belum tersedia.");
   let snapToken: string | undefined;
-  let paymentUrl = `/checkout/simulator?orderId=${orderId}`;
-  let gatewayUsed = "SIMULATOR";
+  let paymentUrl: string;
 
-  if (hasRealMidtrans && preferredGateway === "MIDTRANS") {
-    try {
-      const authHeader = Buffer.from(`${midtransServerKey}:`).toString("base64");
-      const midtransRes = await fetch(process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://app.midtrans.com/snap/v1/transactions" : "https://app.sandbox.midtrans.com/snap/v1/transactions", {
-        signal: AbortSignal.timeout(20000),
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Basic ${authHeader}`,
+  try {
+    const authHeader = Buffer.from(`${midtransServerKey}:`).toString("base64");
+    const midtransRes = await fetch(process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://app.midtrans.com/snap/v1/transactions" : "https://app.sandbox.midtrans.com/snap/v1/transactions", {
+      signal: AbortSignal.timeout(20000),
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Basic ${authHeader}`,
+      },
+      body: JSON.stringify({
+        transaction_details: {
+          order_id: orderId,
+          gross_amount: amount,
         },
-        body: JSON.stringify({
-          transaction_details: {
-            order_id: orderId,
-            gross_amount: amount,
+        customer_details: {
+          first_name: milestone.contract.client.name,
+          email: milestone.contract.client.email,
+        },
+        item_details: [
+          {
+            id: milestone.id,
+            price: amount,
+            quantity: 1,
+            name: milestone.title.slice(0, 50),
           },
-          customer_details: {
-            first_name: milestone.contract.client.name,
-            email: milestone.contract.client.email,
-          },
-          item_details: [
-            {
-              id: milestone.id,
-              price: amount,
-              quantity: 1,
-              name: milestone.title.slice(0, 50),
-            },
-          ],
-        }),
-      });
+        ],
+      }),
+    });
 
-      if (!midtransRes.ok) throw new Error("Midtrans menolak permintaan checkout.");
-      if (midtransRes.ok) {
-        const snapData = await midtransRes.json();
-        const expectedHost = process.env.MIDTRANS_IS_PRODUCTION === "true" ? "app.midtrans.com" : "app.sandbox.midtrans.com";
-        if (typeof snapData.token !== "string" || typeof snapData.redirect_url !== "string" || new URL(snapData.redirect_url).hostname !== expectedHost || new URL(snapData.redirect_url).protocol !== "https:") {
-          throw new Error("Respons checkout Midtrans tidak valid.");
-        }
-        snapToken = snapData.token;
-        paymentUrl = snapData.redirect_url;
-        gatewayUsed = "MIDTRANS";
-      }
-    } catch {
-      await prisma.transaction.update({ where: { id: transaction.id }, data: { status: "FAILED" } });
-      throw new Error("Checkout Midtrans gagal dibuat. Silakan coba lagi.");
+    if (!midtransRes.ok) throw new Error("Midtrans menolak permintaan checkout.");
+    const snapData = await midtransRes.json();
+    const expectedHost = process.env.MIDTRANS_IS_PRODUCTION === "true" ? "app.midtrans.com" : "app.sandbox.midtrans.com";
+    if (typeof snapData.token !== "string" || typeof snapData.redirect_url !== "string" || new URL(snapData.redirect_url).hostname !== expectedHost || new URL(snapData.redirect_url).protocol !== "https:") {
+      throw new Error("Respons checkout Midtrans tidak valid.");
     }
+    snapToken = snapData.token;
+    paymentUrl = snapData.redirect_url;
+  } catch {
+    // A gateway timeout can still settle; leave this order pending, never reopen checkout.
+    throw new Error("Checkout Midtrans gagal dibuat. Silakan coba lagi.");
   }
 
-  // Record Payment
-  await prisma.payment.create({
-    data: {
-      transactionId: transaction.id,
-      orderId,
-      paymentGateway: gatewayUsed,
-      amount,
-      status: "PENDING",
-      paymentUrl,
-      snapToken,
-    },
+  await prisma.payment.update({
+    where: { orderId },
+    data: { paymentUrl, snapToken },
   });
 
   return {
@@ -153,7 +139,7 @@ export async function createMilestonePayment(
     talentEarnings,
     paymentUrl,
     snapToken,
-    isSimulator: gatewayUsed === "SIMULATOR",
+    isSimulator: false,
   };
 }
 
@@ -165,228 +151,204 @@ export async function processPaymentSuccess(
   paymentMethod: string = "QRIS_GOPAY",
   referenceNumber?: string
 ) {
-  const payment = await prisma.payment.findUnique({
-    where: { orderId },
-    include: {
-      transaction: {
-        include: {
-          milestone: {
-            include: {
-              contract: {
-                include: {
-                  client: true,
-                  talent: true,
-                  project: true,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!payment) {
-    throw new Error(`Payment with orderId ${orderId} not found`);
-  }
-
-  if (payment.status === "PAID") {
-    return { success: true, message: "Payment already processed" };
-  }
-
-  const now = new Date();
-
-  // 1. Update Payment status
-  await prisma.payment.update({
-    where: { id: payment.id },
-    data: {
-      status: "PAID",
-      paidAt: now,
-      paymentMethod,
-    },
-  });
-
-  // 2. Update Transaction status
-  await prisma.transaction.update({
-    where: { id: payment.transactionId },
-    data: {
-      status: "SUCCESS",
-      paymentMethod,
-      referenceNumber: referenceNumber || `REF-${Date.now()}`,
-    },
-  });
-
-  // 3. Update Milestone status to FUNDED
-  const milestone = payment.transaction.milestone;
-  if (milestone) {
-    await prisma.milestone.update({
-      where: { id: milestone.id },
-      data: {
-        status: "FUNDED",
-      },
+  return prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({
+      where: { orderId },
+      include: { transaction: { include: { milestone: { include: { contract: { include: { client: true, talent: true } } } } } } },
     });
+    if (!payment) throw new Error(`Payment with orderId ${orderId} not found`);
+    if (payment.status === "PAID") {
+      if (payment.transaction.status !== "SUCCESS") throw new Error("Status pembayaran tidak konsisten");
+      return { success: true, message: "Payment already processed" };
+    }
+    const milestone = payment.transaction.milestone;
+    if (!milestone || milestone.status !== "PAYMENT_PENDING" || milestone.contract.status !== "ACTIVE" ||
+      payment.status !== "PENDING" || payment.transaction.status !== "PENDING" ||
+      payment.transaction.type !== "ESCROW_HOLD" || payment.amount !== milestone.amount ||
+      payment.transaction.amount !== milestone.amount) {
+      throw new Error("Pembayaran tidak sesuai atau milestone sudah berubah");
+    }
+    const existingSuccess = await tx.transaction.count({
+      where: { milestoneId: milestone.id, type: "ESCROW_HOLD", status: "SUCCESS" },
+    });
+    if (existingSuccess) throw new Error("Milestone sudah dibayar");
 
-    const client = milestone.contract.client;
-    const talent = milestone.contract.talent;
-
-    // 4. Create Notification for Client
-    await prisma.notification.create({
-      data: {
-        userId: client.id,
+    const claimed = await tx.milestone.updateMany({
+      where: { id: milestone.id, status: "PAYMENT_PENDING", contract: { status: "ACTIVE" } },
+      data: { status: "FUNDED" },
+    });
+    if (claimed.count !== 1) throw new Error("Status milestone berubah saat pembayaran diproses");
+    const updated = await tx.payment.updateMany({
+      where: { id: payment.id, status: "PENDING" },
+      data: { status: "PAID", paidAt: new Date(), paymentMethod },
+    });
+    if (updated.count !== 1) throw new Error("Pembayaran sudah diproses");
+    await tx.transaction.update({
+      where: { id: payment.transactionId },
+      data: { status: "SUCCESS", paymentMethod, referenceNumber: referenceNumber || `REF-${Date.now()}` },
+    });
+    await tx.notification.createMany({ data: [
+      {
+        userId: milestone.contract.clientId,
         title: "Pembayaran Berhasil Diverifikasi",
         message: `Pembayaran milestone "${milestone.title}" sejumlah Rp ${payment.amount.toLocaleString("id-ID")} telah diamankan di sistem pembayaran bertahap Solusiku.`,
         type: "PAYMENT_SUCCESS",
         link: `/projects/${milestone.projectId}`,
       },
-    });
-
-    // 5. Create Notification for Talent
-    await prisma.notification.create({
-      data: {
-        userId: talent.id,
+      {
+        userId: milestone.contract.talentId,
         title: "Dana Milestone Telah Diamankan!",
         message: `Klien telah mendepositkan dana untuk milestone "${milestone.title}". Anda dapat mulai mengerjakan tugas ini dengan aman.`,
         type: "PAYMENT_SUCCESS",
         link: `/projects/${milestone.projectId}`,
       },
-    });
-
-    // 6. Record Audit Log
-    await prisma.auditLog.create({
+    ] });
+    await tx.auditLog.create({
       data: {
-        userId: client.id,
+        userId: milestone.contract.clientId,
         action: "PAYMENT_VERIFIED",
         entityType: "Transaction",
         entityId: payment.transactionId,
-        details: JSON.stringify({
-          orderId,
-          amount: payment.amount,
-          milestoneId: milestone.id,
-          paymentMethod,
-        }),
+        details: JSON.stringify({ orderId, amount: payment.amount, milestoneId: milestone.id, paymentMethod }),
       },
     });
-  }
-
-  return { success: true, message: "Payment confirmed and milestone funded" };
+    return { success: true, message: "Payment confirmed and milestone funded" };
+  }, { isolationLevel: "Serializable", timeout: 10000 });
 }
-
+export async function expireMilestonePayment(orderId: string, status: "EXPIRED" | "FAILED") {
+  return prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({
+      where: { orderId },
+      include: { transaction: { include: { milestone: true } } },
+    });
+    if (!payment || payment.status !== "PENDING" || payment.transaction.status !== "PENDING" ||
+      payment.transaction.type !== "ESCROW_HOLD" || !payment.transaction.milestone) return false;
+    const milestone = payment.transaction.milestone;
+    const cleared = await tx.milestone.updateMany({
+      where: { id: milestone.id, status: "PAYMENT_PENDING" },
+      data: { status: "PENDING" },
+    });
+    if (cleared.count !== 1) return false;
+    const updated = await tx.payment.updateMany({ where: { id: payment.id, status: "PENDING" }, data: { status } });
+    if (updated.count !== 1) throw new Error("Status pembayaran berubah");
+    await tx.transaction.updateMany({ where: { id: payment.transactionId, status: "PENDING" }, data: { status: "FAILED" } });
+    return true;
+  }, { isolationLevel: "Serializable" });
+}
 // ----------------------------------------------------------------------
 // 3. ESCROW RELEASE / MILESTONE APPROVAL
 // ----------------------------------------------------------------------
 export async function releaseMilestonePayout(milestoneId: string, clientUserId: string) {
-  const milestone = await prisma.milestone.findUnique({
-    where: { id: milestoneId },
-    include: {
-      contract: {
-        include: {
-          client: true,
-          talent: {
-            include: {
-              talentProfile: true,
-            },
+  // Serializable isolation makes the funding/dispute checks and conditional claim
+  // one operation, including when a dispute or another approval arrives concurrently.
+  return prisma.$transaction(async (tx) => {
+    const milestone = await tx.milestone.findUnique({
+      where: { id: milestoneId },
+      include: {
+        contract: {
+          include: {
+            talent: { include: { talentProfile: true } },
           },
-          project: true,
-          milestones: true,
-        },
-      },
-    },
-  });
-
-  if (!milestone) throw new Error("Milestone tidak ditemukan");
-  if (milestone.contract.clientId !== clientUserId) {
-    throw new Error("Hanya UMKM pemilik project yang dapat menyetujui milestone");
-  }
-
-  const now = new Date();
-  const netEarnings = milestone.amount * (1 - PLATFORM_FEE_PERCENT);
-  const platformFee = milestone.amount * PLATFORM_FEE_PERCENT;
-
-  // 1. Mark Milestone APPROVED
-  await prisma.milestone.update({
-    where: { id: milestoneId },
-    data: {
-      status: "APPROVED",
-      approvedAt: now,
-    },
-  });
-
-  // 2. Record ESCROW_RELEASE Transaction to Talent
-  const invoiceNumber = `PAYOUT-${milestone.id.slice(0, 6)}-${Date.now()}`;
-  await prisma.transaction.create({
-    data: {
-      invoiceNumber,
-      userId: milestone.contract.talentId,
-      contractId: milestone.contractId,
-      milestoneId: milestone.id,
-      amount: milestone.amount,
-      platformFee,
-      netAmount: netEarnings,
-      type: "PAYOUT",
-      status: "SUCCESS",
-      notes: `Pencairan dana milestone "${milestone.title}" kepada talenta ${milestone.contract.talent.name}`,
-    },
-  });
-
-  // 3. Update Talent balance & stats
-  if (milestone.contract.talent.talentProfile) {
-    await prisma.talentProfile.update({
-      where: { id: milestone.contract.talent.talentProfile.id },
-      data: {
-        totalEarnings: {
-          increment: netEarnings,
         },
       },
     });
-  }
 
-  // 4. Check if all milestones are approved to complete the project
-  const remainingMilestones = milestone.contract.milestones.filter(
-    (m) => m.id !== milestone.id && m.status !== "APPROVED"
-  );
+    if (!milestone) throw new Error("Milestone tidak ditemukan");
+    if (milestone.contract.clientId !== clientUserId) {
+      throw new Error("Hanya UMKM pemilik project yang dapat menyetujui milestone");
+    }
+    if (milestone.contract.status !== "ACTIVE" || milestone.status !== "SUBMITTED") {
+      throw new Error("Milestone tidak dapat disetujui pada status saat ini");
+    }
+    if (!Number.isSafeInteger(milestone.amount) || milestone.amount <= 0) {
+      throw new Error("Nominal milestone tidak valid");
+    }
 
-  const isContractCompleted = remainingMilestones.length === 0;
+    const [activeDisputes, fundedPayments, existingPayouts] = await Promise.all([
+      tx.dispute.count({
+        where: { contractId: milestone.contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } },
+      }),
+      tx.payment.count({
+        where: {
+          status: "PAID",
+          amount: milestone.amount,
+          transaction: {
+            milestoneId,
+            contractId: milestone.contractId,
+            type: "ESCROW_HOLD",
+            status: "SUCCESS",
+            amount: milestone.amount,
+          },
+        },
+      }),
+      tx.transaction.count({ where: { milestoneId, type: "PAYOUT" } }),
+    ]);
+    if (activeDisputes) throw new Error("Pencairan ditahan karena sengketa aktif");
+    if (!fundedPayments) throw new Error("Milestone belum memiliki pembayaran terverifikasi");
+    if (existingPayouts) throw new Error("Dana milestone sudah pernah dicairkan");
 
-  if (isContractCompleted) {
-    await prisma.contract.update({
-      where: { id: milestone.contractId },
-      data: {
-        status: "COMPLETED",
-        endDate: now,
-      },
+    const now = new Date();
+    const claimed = await tx.milestone.updateMany({
+      where: { id: milestoneId, status: "SUBMITTED", contract: { status: "ACTIVE", clientId: clientUserId } },
+      data: { status: "APPROVED", approvedAt: now },
     });
+    if (claimed.count !== 1) throw new Error("Milestone sudah berubah; persetujuan dibatalkan");
 
-    await prisma.project.update({
-      where: { id: milestone.projectId },
+    const platformFee = Math.round(milestone.amount * PLATFORM_FEE_PERCENT);
+    const netEarnings = milestone.amount - platformFee;
+    await tx.transaction.create({
       data: {
-        status: "COMPLETED",
+        invoiceNumber: `PAYOUT-${milestone.id}-${crypto.randomUUID()}`,
+        userId: milestone.contract.talentId,
+        contractId: milestone.contractId,
+        milestoneId,
+        amount: milestone.amount,
+        platformFee,
+        netAmount: netEarnings,
+        type: "PAYOUT",
+        status: "SUCCESS",
+        notes: `Pencairan dana milestone "${milestone.title}" kepada talenta ${milestone.contract.talent.name}`,
       },
     });
 
     if (milestone.contract.talent.talentProfile) {
-      await prisma.talentProfile.update({
+      await tx.talentProfile.update({
         where: { id: milestone.contract.talent.talentProfile.id },
-        data: {
-          completedProjects: {
-            increment: 1,
-          },
-        },
+        data: { totalEarnings: { increment: netEarnings } },
       });
     }
-  }
 
-  // 5. Notifications
-  await prisma.notification.create({
-    data: {
-      userId: milestone.contract.talentId,
-      title: "Milestone Disetujui! Dana Dicairkan 🎉",
-      message: `Klien telah menyetujui milestone "${milestone.title}". Penghasilan bersih Rp ${Math.round(netEarnings).toLocaleString("id-ID")} berhasil ditambahkan ke saldo payout Anda.`,
-      type: "MILESTONE_APPROVED",
-      link: `/projects/${milestone.projectId}`,
-    },
-  });
+    const remainingMilestones = await tx.milestone.count({
+      where: { contractId: milestone.contractId, status: { not: "APPROVED" } },
+    });
+    const isContractCompleted = remainingMilestones === 0;
+    if (isContractCompleted) {
+      const completed = await tx.contract.updateMany({
+        where: { id: milestone.contractId, status: "ACTIVE" },
+        data: { status: "COMPLETED", endDate: now },
+      });
+      if (completed.count !== 1) throw new Error("Status kontrak berubah; pencairan dibatalkan");
+      await tx.project.update({ where: { id: milestone.projectId }, data: { status: "COMPLETED" } });
+      if (milestone.contract.talent.talentProfile) {
+        await tx.talentProfile.update({
+          where: { id: milestone.contract.talent.talentProfile.id },
+          data: { completedProjects: { increment: 1 } },
+        });
+      }
+    }
 
-  return { success: true, isContractCompleted };
+    await tx.notification.create({
+      data: {
+        userId: milestone.contract.talentId,
+        title: "Milestone Disetujui! Dana Dicairkan",
+        message: `Klien telah menyetujui milestone "${milestone.title}". Penghasilan bersih Rp ${netEarnings.toLocaleString("id-ID")} berhasil ditambahkan ke saldo payout Anda.`,
+        type: "MILESTONE_APPROVED",
+        link: `/projects/${milestone.projectId}`,
+      },
+    });
+
+    return { success: true, isContractCompleted };
+  }, { isolationLevel: "Serializable", timeout: 10000 });
 }
 
 // ----------------------------------------------------------------------

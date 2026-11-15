@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { disputeSchema } from "@/lib/validations";
@@ -57,6 +58,10 @@ export async function POST(req: Request) {
     }
 
     const { contractId, milestoneId, reason, description, evidenceUrl } = parsed.data;
+    if (reason.length > 200 || description.length > 5000 ||
+        (evidenceUrl && (evidenceUrl.length > 2000 || !/^https?:\/\//i.test(evidenceUrl)))) {
+      return NextResponse.json({ error: "Detail sengketa terlalu panjang atau URL bukti tidak valid" }, { status: 400 });
+    }
 
     const contract = await prisma.contract.findUnique({
       where: { id: contractId },
@@ -66,28 +71,37 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Kontrak tidak ditemukan" }, { status: 404 });
     }
 
+    if (contract.clientId !== user.id && contract.talentId !== user.id) {
+      return NextResponse.json({ error: "Kontrak tidak ditemukan" }, { status: 404 });
+    }
+    if (contract.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Kontrak tidak aktif atau sudah disengketakan" }, { status: 409 });
+    }
+    if (!milestoneId || !(await prisma.milestone.findFirst({
+      where: { id: milestoneId, contractId: contract.id, status: { not: "APPROVED" } },
+      select: { id: true },
+    }))) {
+      return NextResponse.json({ error: "Milestone tidak valid untuk kontrak ini" }, { status: 400 });
+    }
+    if (await prisma.dispute.count({ where: { contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } } })) {
+      return NextResponse.json({ error: "Sengketa kontrak masih aktif" }, { status: 409 });
+    }
     const respondentId = contract.clientId === user.id ? contract.talentId : contract.clientId;
 
-    const dispute = await prisma.dispute.create({
-      data: {
-        contractId,
-        milestoneId: milestoneId || null,
-        initiatorId: user.id,
-        respondentId,
-        reason,
-        description,
-        evidenceUrl: evidenceUrl || null,
-        status: "OPEN",
-      },
-    });
-
-    // Mark contract as disputed
-    await prisma.contract.update({
-      where: { id: contractId },
-      data: { status: "DISPUTED" },
-    });
-
-    // Notify Admins
+    const dispute = await prisma.$transaction(async (tx) => {
+      const claim = await tx.contract.updateMany({
+        where: { id: contractId, status: "ACTIVE" }, data: { status: "DISPUTED" },
+      });
+      if (claim.count !== 1) return null;
+      if (await tx.dispute.count({ where: { contractId, status: { in: ["OPEN", "UNDER_REVIEW"] } } })) return null;
+      return tx.dispute.create({ data: {
+        contractId, milestoneId, initiatorId: user.id, respondentId,
+        reason, description, evidenceUrl: evidenceUrl || null, status: "OPEN",
+      } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (!dispute) return NextResponse.json({ error: "Sengketa sudah aktif" }, { status: 409 });
+    try {
+    // Notification and audit failure must not roll back an already committed hold.
     const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
     for (const admin of admins) {
       await prisma.notification.create({
@@ -108,6 +122,8 @@ export async function POST(req: Request) {
       entityId: dispute.id,
       details: { contractId, reason },
     });
+
+    } catch (error) { console.error("Dispute notification/audit failed", error); }
 
     return NextResponse.json({
       success: true,
@@ -131,6 +147,12 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const { disputeId, resolutionNotes, resolutionStatus, refundAmount } = body;
 
+    if (typeof disputeId !== "string" || !disputeId ||
+        !["RESOLVED", "DISMISSED"].includes(resolutionStatus) ||
+        typeof resolutionNotes !== "string" || resolutionNotes.trim().length < 5 ||
+        Number(refundAmount ?? 0) !== 0) {
+      return NextResponse.json({ error: "Resolusi tidak valid. Refund/payout belum tersedia; hanya mediasi tanpa transfer dana." }, { status: 400 });
+    }
     const dispute = await prisma.dispute.findUnique({
       where: { id: disputeId },
       include: { contract: true },
@@ -140,17 +162,26 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Dispute tidak ditemukan" }, { status: 404 });
     }
 
-    const resolved = await prisma.dispute.update({
-      where: { id: disputeId },
-      data: {
-        status: resolutionStatus || "RESOLVED",
-        resolutionNotes,
-        resolvedByAdminId: user.id,
-        refundAmount: Number(refundAmount) || 0,
-        resolvedAt: new Date(),
-      },
-    });
+    if (!["OPEN", "UNDER_REVIEW"].includes(dispute.status)) {
+      return NextResponse.json({ error: "Sengketa sudah diselesaikan" }, { status: 409 });
+    }
+    const resolved = await prisma.$transaction(async (tx) => {
+      const claim = await tx.dispute.updateMany({
+        where: { id: disputeId, status: { in: ["OPEN", "UNDER_REVIEW"] } },
+        data: { status: resolutionStatus, resolutionNotes: resolutionNotes.trim(),
+          resolvedByAdminId: user.id, refundAmount: 0, resolvedAt: new Date() },
+      });
+      if (claim.count !== 1) return null;
+      const active = await tx.dispute.count({ where: { contractId: dispute.contractId,
+        status: { in: ["OPEN", "UNDER_REVIEW"] } } });
+      if (!active) await tx.contract.updateMany({
+        where: { id: dispute.contractId, status: "DISPUTED" }, data: { status: "ACTIVE" },
+      });
+      return tx.dispute.findUnique({ where: { id: disputeId } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (!resolved) return NextResponse.json({ error: "Sengketa berubah. Muat ulang." }, { status: 409 });
 
+    try {
     // Notify parties
     await prisma.notification.create({
       data: {
@@ -177,8 +208,10 @@ export async function PUT(req: Request) {
       action: "DISPUTE_RESOLVED",
       entityType: "Dispute",
       entityId: dispute.id,
-      details: { resolutionStatus, refundAmount },
+      details: { resolutionStatus, refundAmount: 0 },
     });
+
+    } catch (error) { console.error("Resolution notification/audit failed", error); }
 
     return NextResponse.json({
       success: true,
