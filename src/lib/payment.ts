@@ -55,8 +55,10 @@ export async function createMilestonePayment(
   const amount = milestone.amount;
   const platformFee = Math.round(amount * PLATFORM_FEE_PERCENT);
   const talentEarnings = amount - platformFee;
-  const orderId = `SOL-${milestone.id}-${crypto.randomUUID()}`;
-  const invoiceNumber = `INV-${milestone.id}-${crypto.randomUUID()}`;
+  // Midtrans order_id max length is 50 characters:
+  // 'SOL-' (4) + 10 chars milestone ID + '-' (1) + 12 chars unique hex = 27 chars <= 50
+  const orderId = `SOL-${milestone.id.slice(-10)}-${crypto.randomBytes(6).toString("hex")}`;
+  const invoiceNumber = `INV-${milestone.id.slice(-10)}-${crypto.randomBytes(6).toString("hex")}`;
 
   // Claim the pending milestone together with the local order. A failed insert rolls
   // the claim back; a second checkout cannot create an independently payable order.
